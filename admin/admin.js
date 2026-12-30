@@ -141,6 +141,7 @@ function selectTab(selected) {
     tab.tabIndex = active ? 0 : -1;
     $(tab.getAttribute("aria-controls")).hidden = !active;
   }
+  if (selected.id === "tab-history") loadHistory();
 }
 
 for (const [index, tab] of tabs.entries()) {
@@ -327,6 +328,66 @@ function setUpIcons(fields, link, changed) {
   );
 
   paint();
+}
+
+/* Historial */
+
+const dateFormat = new Intl.DateTimeFormat("es-AR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+async function loadHistory() {
+  if (!$("history").childElementCount) $("history-status").textContent = "Cargando…";
+  try {
+    const { versions } = await api("/api/admin/history");
+    $("history").replaceChildren(...versions.map(renderVersion));
+    $("history-status").textContent = versions.length ? "" : "Todavía no hay versiones anteriores. Aparecen desde el segundo guardado.";
+  } catch (err) {
+    $("history").replaceChildren();
+    if (err.status === 401) showLogin(err.message);
+    else $("history-status").textContent = err.message;
+  }
+}
+
+function renderVersion(savedAt) {
+  const item = document.createElement("li");
+  const time = document.createElement("time");
+  const button = document.createElement("button");
+  const date = dateFormat.format(savedAt);
+  time.dateTime = new Date(savedAt).toISOString();
+  time.textContent = date;
+  button.type = "button";
+  button.className = "secondary";
+  button.textContent = "Abrir";
+  button.setAttribute("aria-label", `Abrir la versión del ${date}`);
+  button.addEventListener("click", () => openVersion(savedAt, item, button));
+  item.append(time, button);
+  return item;
+}
+
+// La carga como un cambio sin guardar: Descartar vuelve a lo publicado
+async function openVersion(savedAt, item, button) {
+  if (isDirty() && !confirm("Hay cambios sin guardar. ¿Reemplazarlos por esta versión?")) return;
+  button.disabled = true;
+  try {
+    const { content } = await api(`/api/admin/history?version=${savedAt}`);
+    ({ site, links } = content);
+    openId = null;
+    render();
+    renderSite();
+    for (const other of $("history").children) other.setAttribute("aria-current", other === item);
+    showStatus(isDirty() ? "Versión abierta. Guardá para publicarla." : "Esa versión es igual a la publicada.");
+  } catch (err) {
+    if (err.status === 401) showLogin(err.message);
+    else showStatus(err.message, true);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 /* Imágenes */
@@ -700,6 +761,7 @@ $("save").addEventListener("click", async () => {
     version = data.version;
     render();
     renderSite();
+    if (!$("panel-history").hidden) loadHistory();
     showStatus(data.published ? "Cambios guardados. Ya están en el sitio." : "Cambios guardados. Se van a ver en unos minutos.");
     statusTimer = setTimeout(updateBar, 5000);
   } catch (err) {
@@ -716,6 +778,7 @@ $("discard").addEventListener("click", () => {
   setContent(JSON.parse(saved));
   render();
   renderSite();
+  for (const item of $("history").children) item.removeAttribute("aria-current");
 });
 
 addEventListener("beforeunload", (event) => {

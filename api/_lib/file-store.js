@@ -1,24 +1,40 @@
-// Almacenamiento para desarrollo local: guarda el contenido en un archivo
+// Archivos en el disco, para desarrollo local. Mismas funciones que blob-store.js.
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { ConflictError } from "./errors.js";
+
+const ROOT = process.env.LOCAL_CONTENT_DIR;
 
 const etag = (text) => createHash("sha256").update(text).digest("hex");
 
-export async function readFileContent(path) {
+async function ifExists(promise, fallback) {
   try {
-    const text = await readFile(path, "utf8");
-    return { content: JSON.parse(text), version: etag(text) };
+    return await promise;
   } catch (err) {
-    if (err.code === "ENOENT") return null;
+    if (err.code === "ENOENT") return fallback;
     throw err;
   }
 }
 
-// Devuelve null si el archivo cambió desde que se leyó
-export async function writeFileContent(path, content, version) {
-  const current = await readFileContent(path);
-  if ((current?.version ?? null) !== version) return null;
-  const text = JSON.stringify(content);
-  await writeFile(path, text);
+export async function read(path) {
+  const file = join(ROOT, path);
+  const text = await ifExists(readFile(file, "utf8"), null);
+  if (text === null) return null;
+  return { text, version: etag(text), savedAt: Math.floor((await stat(file)).mtimeMs) };
+}
+
+export async function write(path, text, version) {
+  if (version !== undefined) {
+    const current = await read(path);
+    if ((current?.version ?? null) !== version) throw new ConflictError();
+  }
+  const file = join(ROOT, path);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, text);
   return etag(text);
 }
+
+export const names = (folder) => ifExists(readdir(join(ROOT, folder)), []);
+
+export const remove = (paths) => Promise.all(paths.map((path) => rm(join(ROOT, path), { force: true })));

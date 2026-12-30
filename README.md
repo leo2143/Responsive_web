@@ -20,7 +20,11 @@ npm run dev -- cafe    # otra marca, con su propio contenido
 npm test
 ```
 
-`npm run dev` se reinicia solo al cambiar el código. La contraseña local es `clave-local-123`. En local el contenido se guarda en `.local-content-<marca>.json`; borrarlo vuelve al inicial. `render-page.js` genera la página pública, tanto en el servidor como en la vista previa del admin.
+`npm run dev` se reinicia solo al cambiar el código. La contraseña local es `clave-local-123`. En local el contenido se guarda en `.local-content-<marca>.json` y `.local-history-<marca>/`; borrarlo vuelve al inicial. `render-page.js` genera la página pública, tanto en el servidor como en la vista previa del admin.
+
+## Contenido e historial
+
+Todo lo de una marca es un JSON (`content-<entorno>.json`). Antes de cada guardado se archiva el anterior en `history-<entorno>/` y se conservan los últimos 10. `api/_lib/store.js` tiene esa lógica; `blob-store.js` y `file-store.js` leen y escriben los archivos en Vercel y en local.
 
 ## Estilos
 

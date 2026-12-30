@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = new URL("../", import.meta.url);
 const PORT = Number(process.env.PORT ?? 3000);
 const ORIGIN = `http://localhost:${PORT}`;
-const ROUTES = new Set(["/api/page", "/api/image", "/api/admin/session", "/api/admin/content"]);
+const ROUTES = new Set(["/api/page", "/api/image", "/api/admin/session", "/api/admin/content", "/api/admin/history"]);
 const TYPES = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -20,7 +20,8 @@ const PUBLIC = /^\/((admin|imagenes|styles)\/[\w.-]+|color\.js|fonts\.js|look\.j
 
 // npm run dev -- cafe   guarda aparte el contenido de "cafe", para probar varias marcas
 const brand = (process.argv[2] ?? "nueva").replace(/[^\w-]/g, "");
-process.env.LOCAL_CONTENT_FILE = fileURLToPath(new URL(`.local-content-${brand}.json`, ROOT));
+process.env.LOCAL_CONTENT_DIR = fileURLToPath(ROOT);
+process.env.LOCAL_CONTENT_NAME = brand;
 process.env.ADMIN_PASSWORD ??= "clave-local-123";
 
 async function runFunction(url, req) {

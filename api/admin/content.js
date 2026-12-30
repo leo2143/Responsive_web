@@ -1,8 +1,9 @@
 import { dangerouslyDeleteByTag } from "@vercel/functions";
 import { isAuthenticated } from "../_lib/auth.js";
+import { ConflictError } from "../_lib/errors.js";
 import { error, json, readJson } from "../_lib/http.js";
 import { validateContent, ValidationError } from "../_lib/validation.js";
-import { ConflictError, readContent, writeContent } from "../_lib/store.js";
+import { readContent, writeContent } from "../_lib/store.js";
 
 const STORAGE_ERROR = "No se pudo acceder al almacenamiento. Revisá que el Blob esté conectado en Vercel.";
 
@@ -11,7 +12,7 @@ export async function GET(request) {
   try {
     return json(await readContent());
   } catch (err) {
-    console.error("No se pudieron leer el contenido", err);
+    console.error("No se pudo leer el contenido", err);
     return error(503, STORAGE_ERROR);
   }
 }
@@ -30,7 +31,7 @@ export async function PUT(request) {
     if (err instanceof ConflictError) {
       return error(409, "El contenido cambió desde otra pestaña o dispositivo. Recargá para ver la última versión.");
     }
-    console.error("No se pudieron guardar el contenido", err);
+    console.error("No se pudo guardar el contenido", err);
     return error(503, STORAGE_ERROR);
   }
 

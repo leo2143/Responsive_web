@@ -648,6 +648,42 @@ legend {
   border-radius: 8px;
 }
 
+/* Historial */
+#history {
+  display: grid;
+  list-style: none;
+}
+
+#history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+#history time {
+  font-weight: 600;
+}
+
+#history time::first-letter {
+  text-transform: uppercase;
+}
+
+#history li[aria-current="true"] time::after {
+  content: "En el editor";
+  margin-left: 10px;
+  color: var(--accent-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+#history-status:empty,
+#history:empty {
+  display: none;
+}
+
 /* Vista previa */
 .preview {
   position: fixed;
@@ -735,6 +771,16 @@ legend {
 }
 
 @media (max-width: 480px) {
+  .tabs {
+    gap: 0;
+  }
+
+  .tabs button {
+    flex: 1 1 auto;
+    padding-inline: 6px;
+    font-size: 0.9375rem;
+  }
+
   .editor header {
     flex-wrap: wrap;
   }

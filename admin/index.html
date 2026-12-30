@@ -39,6 +39,7 @@
         <button type="button" role="tab" id="tab-links" aria-controls="panel-links" aria-selected="true">Enlaces</button>
         <button type="button" role="tab" id="tab-brand" aria-controls="panel-brand" aria-selected="false" tabindex="-1">Marca</button>
         <button type="button" role="tab" id="tab-look" aria-controls="panel-look" aria-selected="false" tabindex="-1">Apariencia</button>
+        <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1">Historial</button>
       </div>
 
       <section id="panel-links" role="tabpanel" aria-labelledby="tab-links">
@@ -153,6 +154,16 @@
           </div>
         </div>
       </div>
+      </section>
+      <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+        <div class="panel">
+          <div>
+            <h2>Versiones anteriores</h2>
+            <small>Se guardan las últimas 10. Al abrir una, la ves en la vista previa; se publica recién cuando guardás.</small>
+          </div>
+          <p id="history-status" role="status"></p>
+          <ol id="history"></ol>
+        </div>
       </section>
       <p id="announcer" class="sr-only" aria-live="polite"></p>
     </main>
