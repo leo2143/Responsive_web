@@ -11,8 +11,6 @@ export function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-export const isLight = (hex) => luminance(hex) > 0.35;
-
 // Blanco si se lee bien sobre el color; si no, el que mejor contraste
 export function textOn(hex) {
   const white = contrast("#ffffff", hex);

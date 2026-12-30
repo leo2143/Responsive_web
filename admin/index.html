@@ -7,7 +7,8 @@
     <title>Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400..700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/admin/theme.css" />
     <link rel="stylesheet" href="/admin/admin.css" />
     <script src="/admin/admin.js" type="module"></script>
   </head>
@@ -28,12 +29,10 @@
 
     <main id="editor" class="editor" hidden>
       <header>
-        <h1>Tu página</h1>
-        <nav>
-          <button id="toggle-preview" type="button" class="quiet" aria-pressed="false">Vista previa</button>
-          <a href="/" target="_blank" rel="noopener">Ver el sitio</a>
-          <button id="logout" type="button" class="quiet">Salir</button>
-        </nav>
+        <h1 id="brand-name">Tu página</h1>
+        <button id="toggle-preview" type="button" class="secondary" aria-pressed="false">Vista previa</button>
+        <a class="secondary" href="/" target="_blank" rel="noopener">Ver el sitio</a>
+        <button id="logout" type="button" class="quiet">Salir</button>
       </header>
       <div class="tabs" role="tablist" aria-label="Secciones">
         <button type="button" role="tab" id="tab-links" aria-controls="panel-links" aria-selected="true">Enlaces</button>
@@ -43,14 +42,17 @@
 
       <section id="panel-links" role="tabpanel" aria-labelledby="tab-links">
       <ol id="list"></ol>
-      <p id="empty" hidden>Todavía no hay enlaces. Agregá el primero.</p>
-      <button id="add" type="button" class="add">Agregar enlace</button>
+      <p id="empty" class="empty" hidden>Todavía no hay enlaces. Agregá el primero: Instagram, WhatsApp, tu tienda…</p>
+      <button id="add" type="button" class="primary add">Agregar enlace</button>
       </section>
 
       <section id="panel-brand" role="tabpanel" aria-labelledby="tab-brand" hidden>
-      <div id="site" class="fields site">
+      <div id="site" class="panel site">
         <label>Nombre <input data-site="name" maxlength="40" autocomplete="off" required />
           <span class="error" data-error></span>
+        </label>
+        <label>Descripción (opcional) <input data-site="bio" maxlength="140" autocomplete="off" />
+          <small>Una línea debajo del nombre: qué hacen o para quién.</small>
         </label>
         <label>Email de contacto (opcional) <input data-site="email" inputmode="email" autocomplete="off" autocapitalize="off" />
           <span class="error" data-error></span>
@@ -75,47 +77,59 @@
       </section>
 
       <section id="panel-look" role="tabpanel" aria-labelledby="tab-look" hidden>
-      <div id="look" class="fields site">
-        <fieldset>
-          <legend>Temas</legend>
-          <small>Cambian los colores y el estilo. Después podés ajustar lo que quieras.</small>
-          <div id="themes" class="themes"></div>
-        </fieldset>
-        <fieldset>
-          <legend>Colores</legend>
-          <div class="colors">
-            <label><input type="color" data-color="backgroundTop" /> Fondo, arriba</label>
-            <label><input type="color" data-color="backgroundBottom" /> Fondo, abajo</label>
-            <label><input type="color" data-color="card" /> Tarjetas</label>
-            <label><input type="color" data-color="accent" /> Bordes</label>
-            <label><input type="color" data-color="text" /> Texto</label>
+      <div id="look" class="site">
+        <div class="panel">
+          <div>
+            <h2>Temas</h2>
+            <small>Cambian los colores y el estilo. Después podés ajustar lo que quieras.</small>
           </div>
-          <p id="contrast" class="warning" role="status"></p>
-        </fieldset>
-        <div class="pair">
-          <label>Fondo <select data-look="background"></select></label>
-          <label>Trama <select data-look="pattern"></select></label>
+          <div id="themes" class="themes"></div>
         </div>
-        <div class="image-field" data-image="backgroundImage">
-          <span class="image-title">Foto de fondo</span>
-          <img alt="" />
-          <label class="upload">Subir <span class="sr-only">foto de fondo</span><input type="file" accept="image/png,image/jpeg" /></label>
-          <button type="button" class="danger">Quitar</button>
-          <p class="error" role="alert"></p>
+        <div class="panel">
+          <h2>Colores</h2>
+          <div>
+            <div class="colors">
+              <label><input type="color" data-color="backgroundTop" /> Fondo</label>
+              <label id="second-background"><input type="color" data-color="backgroundBottom" /> Fondo, abajo</label>
+              <label><input type="color" data-color="card" /> Tarjetas</label>
+              <label><input type="color" data-color="text" /> Texto</label>
+              <label><input type="color" data-color="accent" /> Destacado</label>
+            </div>
+            <p id="contrast" class="warning" role="status"></p>
+          </div>
         </div>
-        <label>Tipografía
-          <input id="font" list="fonts" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="La original del diseño" />
-          <span class="error" data-error></span>
-          <small>Escribí el nombre de cualquier fuente de <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a>. Vacío, usa la original.</small>
-        </label>
-        <datalist id="fonts"></datalist>
-        <div class="pair">
-          <label>Forma de las tarjetas <select data-look="cardShape"></select></label>
-          <label>Estilo de las tarjetas <select data-look="cardStyle"></select></label>
+        <div class="panel">
+          <h2>Tipografía</h2>
+          <label><span class="sr-only">Tipografía</span>
+            <input id="font" list="fonts" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <span class="error" data-error></span>
+            <small>Escribí el nombre de cualquier fuente de <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a>.</small>
+          </label>
+          <datalist id="fonts"></datalist>
         </div>
-        <div class="pair">
-          <label>Forma del logo <select data-look="logoShape"></select></label>
-          <label class="check"><input type="checkbox" data-look="logoGlow" /> Brillo animado</label>
+        <div class="panel">
+          <h2>Fondo</h2>
+          <div class="pair">
+            <label>Tipo <select data-look="background"></select></label>
+            <label>Trama <select data-look="pattern"></select></label>
+          </div>
+          <div class="image-field" data-image="backgroundImage">
+            <span class="image-title">Foto de fondo</span>
+            <img alt="" />
+            <label class="upload">Subir <span class="sr-only">foto de fondo</span><input type="file" accept="image/png,image/jpeg" /></label>
+            <button type="button" class="danger">Quitar</button>
+            <small>Se le agrega un velo del color de fondo para que el texto se lea.</small>
+            <p class="error" role="alert"></p>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Tarjetas y logo</h2>
+          <div class="pair">
+            <label>Forma <select data-look="cardShape"></select></label>
+            <label>Estilo <select data-look="cardStyle"></select></label>
+            <label>Disposición <select data-look="cardLayout"></select></label>
+            <label>Forma del logo <select data-look="logoShape"></select></label>
+          </div>
         </div>
       </div>
       </section>
@@ -127,7 +141,7 @@
 
     <div id="bar" class="bar" hidden>
       <p id="status" role="status"></p>
-      <button id="undo" type="button" class="quiet" hidden>Deshacer</button>
+      <button id="undo" type="button" class="secondary" hidden>Deshacer</button>
       <button id="discard" type="button" class="quiet">Descartar</button>
       <button id="save" type="button" class="primary">Guardar cambios</button>
     </div>
@@ -137,7 +151,10 @@
         <div class="row">
           <button type="button" class="card" aria-expanded="false">
             <img class="card-icon" alt="" />
-            <span class="card-text"></span>
+            <span class="card-body">
+              <span class="card-text"></span>
+              <span class="card-url"></span>
+            </span>
             <span class="card-hidden">Oculto</span>
           </button>
           <button type="button" class="move" data-move="-1">

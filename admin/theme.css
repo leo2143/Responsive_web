@@ -1,0 +1,49 @@
+/* Colores del admin. Neutros a propósito: el color lo pone la marca que se
+   está editando, en la vista previa. */
+:root {
+  color-scheme: light dark;
+  --background: #f3f4f7;
+  --foreground: #14171f;
+  --card: #ffffff;
+  --card-foreground: #14171f;
+  --popover: #ffffff;
+  --popover-foreground: #14171f;
+  --primary: #14171f;
+  --primary-foreground: #ffffff;
+  --secondary: #e7e9ef;
+  --secondary-foreground: #14171f;
+  --muted: #e7e9ef;
+  --muted-foreground: #565d6d;
+  --accent: #e4e9ff;
+  --accent-foreground: #1c2f9e;
+  --destructive: #bf2419;
+  --destructive-foreground: #ffffff;
+  --border: #dadde5;
+  --input: #858c9b;
+  --ring: #3155f5;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #101217;
+    --foreground: #eef0f5;
+    --card: #191c23;
+    --card-foreground: #eef0f5;
+    --popover: #191c23;
+    --popover-foreground: #eef0f5;
+    --primary: #eef0f5;
+    --primary-foreground: #14171f;
+    --secondary: #282c37;
+    --secondary-foreground: #eef0f5;
+    --muted: #282c37;
+    --muted-foreground: #a4abbb;
+    --accent: #232c55;
+    --accent-foreground: #c3ceff;
+    --destructive: #ff8b80;
+    --destructive-foreground: #14171f;
+    --border: #2e333f;
+    --input: #717889;
+    --ring: #8aa2ff;
+  }
+}

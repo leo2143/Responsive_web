@@ -1,6 +1,7 @@
 import { get, put, BlobError, BlobPreconditionFailedError } from "@vercel/blob";
-import { initialContent } from "../../brands/index.js";
+import { defaultContent } from "../../default-content.js";
 import { readFileContent, writeFileContent } from "./file-store.js";
+import { upgradeContent } from "./validation.js";
 
 export class ConflictError extends Error {}
 
@@ -12,9 +13,14 @@ const LOCAL_FILE = process.env.LOCAL_CONTENT_FILE;
 
 // version: etag del archivo guardado, o null si todavía no existe
 export async function readContent() {
-  if (LOCAL_FILE) return (await readFileContent(LOCAL_FILE)) ?? { content: initialContent, version: null };
+  const { content, version } = await readStored();
+  return { content: upgradeContent(content), version };
+}
+
+async function readStored() {
+  if (LOCAL_FILE) return (await readFileContent(LOCAL_FILE)) ?? { content: defaultContent, version: null };
   const file = await get(PATHNAME, { access: "private", useCache: false });
-  if (!file) return { content: initialContent, version: null };
+  if (!file) return { content: defaultContent, version: null };
   return { content: await new Response(file.stream).json(), version: file.blob.etag };
 }
 

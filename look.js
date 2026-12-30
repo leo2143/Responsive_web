@@ -1,28 +1,22 @@
-// Opciones de apariencia: las usan el admin, la validación y la página pública
+// Opciones de apariencia: las usan el admin, la validación y la página pública.
+// Cada valor es una clase de styles/page.css (por ejemplo, card-shape-pill).
 export const LOOK = {
-  background: { gradient: "Degradado", solid: "Color liso", image: "Foto" },
+  background: { solid: "Color liso", gradient: "Degradado", image: "Foto" },
   pattern: { none: "Sin trama", dots: "Puntos", grid: "Cuadrícula", stripes: "Rayas" },
   logoShape: { circle: "Círculo", rounded: "Cuadrado redondeado", free: "Sin marco" },
   cardShape: { rounded: "Redondeadas", pill: "Píldora", square: "Rectas" },
-  cardStyle: { filled: "Con borde", outline: "Solo borde", shadow: "Con sombra" },
+  cardStyle: { filled: "Con borde", shadow: "Con sombra", outline: "Solo borde", glass: "Translúcidas" },
+  cardLayout: { center: "Texto centrado", left: "Texto junto al ícono", split: "Texto a la derecha" },
 };
 
-export const BASE_LOOK = {
-  background: "gradient",
+const BASE_LOOK = {
+  background: "solid",
   pattern: "none",
   logoShape: "circle",
-  logoGlow: true,
   cardShape: "rounded",
   cardStyle: "filled",
-  font: "original",
-};
-
-export const SUNSET_COLORS = {
-  backgroundTop: "#fcb359",
-  backgroundBottom: "#f7b4b3",
-  card: "#f7b4b3",
-  accent: "#d90000",
-  text: "#000000",
+  cardLayout: "center",
+  font: "Hanken Grotesk",
 };
 
 const theme = (name, [backgroundTop, backgroundBottom, card, accent, text], look) => ({
@@ -32,20 +26,26 @@ const theme = (name, [backgroundTop, backgroundBottom, card, accent, text], look
 });
 
 export const THEMES = [
-  { name: "Atardecer", colors: SUNSET_COLORS, look: BASE_LOOK },
-  theme("Cuaderno", ["#ffffff", "#ffffff", "#ffffff", "#2455c3", "#10244f"], {
-    background: "solid", pattern: "grid", cardShape: "square",
+  theme("Claro", ["#eef1f0", "#dfe6e3", "#ffffff", "#1f6f5c", "#10201c"], { cardStyle: "shadow" }),
+  theme("Editorial", ["#f7f7f7", "#e6e6e6", "#ffffff", "#111111", "#111111"], {
+    cardShape: "square", cardStyle: "outline", font: "Playfair Display",
   }),
-  theme("Jardín", ["#cfe8c6", "#8fc7a4", "#f4fbe9", "#1f6b45", "#12351f"], {
-    pattern: "dots", cardShape: "pill", font: "Fredoka",
+  theme("Cobalto", ["#2341e0", "#1629a8", "#ffffff", "#ffd84d", "#0d1440"], {
+    cardShape: "square", cardLayout: "left", font: "Familjen Grotesk",
   }),
-  theme("Noche", ["#1b1f4b", "#45206b", "#2c2a68", "#ff8fb8", "#ffffff"], {
-    cardShape: "pill", cardStyle: "shadow", font: "Poppins",
+  theme("Menta", ["#d5f0e1", "#a9dcc6", "#f7fffb", "#0f6b50", "#0c2f25"], {
+    background: "gradient", pattern: "dots", cardShape: "pill", font: "Fredoka",
   }),
-  theme("Galería", ["#e9e9e6", "#e9e9e6", "#e9e9e6", "#1c1c1c", "#1c1c1c"], {
-    background: "solid", logoGlow: false, cardShape: "square", cardStyle: "outline", font: "Playfair Display",
+  theme("Noche", ["#12141c", "#232a40", "#262b3d", "#8fb4ff", "#f2f4fb"], {
+    background: "gradient", cardShape: "pill", font: "Poppins",
   }),
-  theme("Afiche", ["#ffd400", "#ff7a00", "#ffffff", "#0047ff", "#001a5e"], {
-    pattern: "stripes", cardShape: "square", font: "Bebas Neue",
+  theme("Ciruela", ["#4a1536", "#7a1f4f", "#ffe3ee", "#ff7aa8", "#3c0f2b"], {
+    background: "gradient", cardLayout: "left", font: "Young Serif",
+  }),
+  theme("Cuaderno", ["#ffffff", "#e8eefc", "#ffffff", "#2455c3", "#10244f"], {
+    pattern: "grid", cardLayout: "left", font: "Patrick Hand",
+  }),
+  theme("Afiche", ["#ffd400", "#ff8a00", "#ffffff", "#0047ff", "#001a5e"], {
+    background: "gradient", pattern: "stripes", cardShape: "square", font: "Bebas Neue",
   }),
 ];

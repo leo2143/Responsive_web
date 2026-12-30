@@ -2,18 +2,22 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { isAuthenticated, passwordMatches, sessionCookie } from "../api/_lib/auth.js";
 import { findImage, withImageUrls } from "../api/_lib/images.js";
-import { validateContent, ValidationError } from "../api/_lib/validation.js";
+import { upgradeContent, validateContent, ValidationError } from "../api/_lib/validation.js";
 import { GET, PUT } from "../api/admin/content.js";
 import { POST } from "../api/admin/session.js";
-import { initialContent } from "../brands/index.js";
-import { puentePapel } from "../brands/puente-papel.js";
+import { defaultContent } from "../default-content.js";
 import { findFont } from "../fonts.js";
 import { contrast, textOn } from "../color.js";
 import { THEMES } from "../look.js";
 import { renderPage } from "../render-page.js";
 
 const PASSWORD = "una-clave-de-prueba";
-const { site, links } = puentePapel;
+const { site } = defaultContent;
+const links = [
+  ["instagram", "https://www.instagram.com/marca", "Instagram", "/imagenes/instagram-logo.svg"],
+  ["whatsapp", "https://wa.me/5491100000000", "WhatsApp", "/imagenes/whatsapp-svgrepo-com.svg"],
+  ["shop", "https://marca.test/", "Tienda", "/imagenes/bx-shopping-bag.svg"],
+].map(([id, href, text, img]) => ({ id, text, href, img, visible: true }));
 const validateLinks = (value) => validateContent({ site, links: value });
 const withCookie = (cookie) => new Request("https://x.test", { headers: { cookie: cookie.split(";")[0] } });
 
@@ -21,8 +25,8 @@ beforeEach(() => {
   process.env.ADMIN_PASSWORD = PASSWORD;
 });
 
-test("the initial content of every brand passes validation unchanged", () => {
-  for (const content of [initialContent, puentePapel]) assert.deepEqual(validateContent(content), content);
+test("the initial content passes validation unchanged", () => {
+  for (const content of [defaultContent, { site, links }]) assert.deepEqual(validateContent(content), content);
 });
 
 test("rejects unsafe or malformed links", () => {
@@ -30,7 +34,7 @@ test("rejects unsafe or malformed links", () => {
   const bad = [
     { href: "javascript:alert(1)" },
     { href: "data:text/html,hola" },
-    { href: "puentepapel" },
+    { href: "marca" },
     { text: " " },
     { text: "a".repeat(41) },
     { img: "https://evil.test/a.svg" },
@@ -136,4 +140,14 @@ test("any Google font can be used, whatever the casing", () => {
   assert.equal(validateContent(content).site.look.font, font);
   assert.match(renderPage(content), /family=Playfair\+Display:wght@400;500;700/);
   assert.equal(findFont("Comic Sans"), null);
+});
+
+test("content saved by an older version is completed", () => {
+  const { bio, ...old } = site;
+  const look = { background: "gradient", cardShape: "pill", logoGlow: true, font: "original" };
+  const upgraded = upgradeContent({ site: { ...old, logo: "/imagenes/logo.svg", look }, links });
+  validateContent(upgraded);
+  assert.equal(upgraded.site.look.cardShape, "pill");
+  assert.equal(upgraded.site.look.font, site.look.font);
+  assert.equal(upgraded.site.logo, null);
 });

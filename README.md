@@ -11,17 +11,18 @@ Un solo repo y **un proyecto de Vercel por marca**: cada uno tiene su link, su c
 3. **Settings → Environment Variables**: agregar `ADMIN_PASSWORD` (mínimo 12 caracteres, distinta en cada marca). Cambiarla cierra todas las sesiones.
 4. Volver a desplegar y cargar la marca desde `/admin`.
 
-## Puente Papel
-
-Su proyecto lleva además `BRAND=puente-papel`: arranca con su contenido actual, que también es el respaldo si el almacenamiento no responde. Las marcas sin `BRAND` arrancan en blanco.
-
 ## Desarrollo
 
 ```
 npm install
-npm run dev                    # marca nueva
-npm run dev -- puente-papel    # Puente Papel
+npm run dev            # http://localhost:3000, admin en /admin
+npm run dev -- cafe    # otra marca, con su propio contenido
 npm test
 ```
 
-`npm run dev` se reinicia solo al cambiar el código. En local el contenido se guarda en `.local-content-<marca>.json`; borrarlo vuelve al inicial. `render-page.js` genera la página pública, tanto en el servidor como en la vista previa del admin.
+`npm run dev` se reinicia solo al cambiar el código. La contraseña local es `clave-local-123`. En local el contenido se guarda en `.local-content-<marca>.json`; borrarlo vuelve al inicial. `render-page.js` genera la página pública, tanto en el servidor como en la vista previa del admin.
+
+## Estilos
+
+- `styles/page.css`: página pública. Los colores y la fuente llegan como variables; cada opción de `look.js` es una clase.
+- `admin/theme.css`: colores del admin, en claro y oscuro.

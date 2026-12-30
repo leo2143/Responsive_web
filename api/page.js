@@ -1,4 +1,3 @@
-import { hasOwnContent, initialContent } from "../brands/index.js";
 import { renderPage } from "../render-page.js";
 import { withImageUrls } from "./_lib/images.js";
 import { readContent } from "./_lib/store.js";
@@ -27,8 +26,7 @@ export async function GET() {
     });
   } catch (err) {
     console.error("No se pudo leer el contenido", err);
-    if (hasOwnContent) return html(initialContent, { "Cache-Control": "no-store" });
-    // Sin respaldo propio es mejor avisar que mostrar la página de ejemplo
+    // Es mejor avisar que mostrar la página de ejemplo
     return new Response(UNAVAILABLE, {
       status: 503,
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60" },

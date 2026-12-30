@@ -11,22 +11,17 @@ const ROUTES = new Set(["/api/page", "/api/image", "/api/admin/session", "/api/a
 const TYPES = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
-  ".ico": "image/x-icon",
   ".js": "text/javascript; charset=utf-8",
   ".png": "image/png",
   ".svg": "image/svg+xml",
-  ".webmanifest": "application/manifest+json",
 };
 // Lo único que se sirve como archivo
-const PUBLIC = /^\/((admin|imagenes|favicon|css files)\/[\w.-]+|color\.js|fonts\.js|look\.js|render-page\.js)$/;
+const PUBLIC = /^\/((admin|imagenes|styles)\/[\w.-]+|color\.js|fonts\.js|look\.js|render-page\.js)$/;
 
-// npm run dev -- puente-papel   abre esa marca; sin nombre, una marca nueva
-const brand = process.argv[2];
-if (brand) process.env.BRAND = brand;
-await import("../brands/index.js"); // avisa enseguida si la marca no existe
-
-process.env.LOCAL_CONTENT_FILE = fileURLToPath(new URL(`.local-content-${brand ?? "nueva"}.json`, ROOT));
-process.env.ADMIN_PASSWORD ??= "puente-papel-local";
+// npm run dev -- cafe   guarda aparte el contenido de "cafe", para probar varias marcas
+const brand = (process.argv[2] ?? "nueva").replace(/[^\w-]/g, "");
+process.env.LOCAL_CONTENT_FILE = fileURLToPath(new URL(`.local-content-${brand}.json`, ROOT));
+process.env.ADMIN_PASSWORD ??= "clave-local-123";
 
 async function runFunction(url, req) {
   const route = await import(new URL(`.${url.pathname}.js`, ROOT).href);

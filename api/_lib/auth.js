@@ -1,6 +1,6 @@
 import { createHash, createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 
-const COOKIE = "__Host-pp_admin";
+const COOKIE = "__Host-admin";
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
 export const MIN_PASSWORD = 12;
 
@@ -14,7 +14,7 @@ export function isConfigured() {
 function sessionKey() {
   const password = process.env.ADMIN_PASSWORD;
   if (cached.password !== password) {
-    cached = { password, key: scryptSync(password, "puente-papel-admin", 32) };
+    cached = { password, key: scryptSync(password, "linktree-base-admin", 32) };
   }
   return cached.key;
 }

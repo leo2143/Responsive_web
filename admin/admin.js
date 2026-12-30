@@ -41,6 +41,7 @@ function setContent(content) {
   ({ site, links } = structuredClone(content));
   saved = snapshot();
   document.title = `Admin de ${site.name}`;
+  $("brand-name").textContent = site.name;
   openId = null;
 }
 
@@ -168,7 +169,10 @@ function renderLink(link, index) {
 
   const paintCard = () => {
     item.classList.toggle("is-hidden", !link.visible);
-    item.querySelector(".card-icon").src = link.img;
+    const icon = item.querySelector(".card-icon");
+    icon.src = link.img;
+    icon.classList.toggle("is-bundled", !link.img.startsWith("data:"));
+    item.querySelector(".card-url").textContent = link.href.replace(/^https?:\/\/(www\.)?/, "") || "Sin URL";
     item.querySelector(".card-text").textContent = link.text || "Enlace nuevo";
   };
   const changed = () => {
@@ -306,6 +310,7 @@ function setUpIcons(fields, link, changed) {
         });
         image.src = src;
         image.alt = name;
+        image.classList.toggle("is-bundled", !src.startsWith("data:"));
         label.append(radio, image);
         return label;
       }),
@@ -373,7 +378,7 @@ async function readImage(file, { pixels, maxChars, type = file.type }) {
 $("fonts").append(...[...FONT_WEIGHTS.keys()].sort().map((name) => new Option(name)));
 
 const FONT_ERROR = "No encontramos esa fuente. Elegila de la lista o revisá el nombre.";
-const typedFont = () => ($("font").value.trim() ? findFont($("font").value) : "original");
+const typedFont = () => findFont($("font").value);
 
 // La vista previa cambia apenas el nombre coincide; el error espera a salir del campo
 $("font").addEventListener("input", () => {
@@ -386,7 +391,7 @@ $("font").addEventListener("input", () => {
 
 $("font").addEventListener("change", () => {
   const font = typedFont();
-  if (font) $("font").value = font === "original" ? "" : font;
+  if (font) $("font").value = font;
   else showFieldError($("font"), FONT_ERROR);
 });
 
@@ -404,9 +409,7 @@ function renderSite() {
   }
   for (const input of siteInputs("color")) input.value = site.colors[input.dataset.color];
   for (const input of siteInputs("look")) {
-    const value = site.look[input.dataset.look];
-    if (input.type === "checkbox") input.checked = value;
-    else input.value = value;
+    input.value = site.look[input.dataset.look];
   }
   for (const field of siteInputs("image")) {
     const src = site[field.dataset.image];
@@ -415,10 +418,11 @@ function renderSite() {
     field.querySelector(".error").textContent = "";
     if (src) field.querySelector("img").src = src;
   }
-  $("font").value = site.look.font === "original" ? "" : site.look.font;
+  $("font").value = site.look.font;
   showFieldError($("font"), "");
   checkContrast();
   $("look").querySelector('[data-image="backgroundImage"]').hidden = site.look.background !== "image";
+  $("second-background").hidden = site.look.background !== "gradient";
 }
 
 function checkContrast() {
@@ -431,7 +435,7 @@ $("editor").addEventListener("input", ({ target }) => {
   const { site: field, color, look } = target.dataset;
   if (field) site[field] = target.value;
   else if (color) site.colors[color] = target.value;
-  else if (look) site.look[look] = target.type === "checkbox" ? target.checked : target.value;
+  else if (look) site.look[look] = target.value;
   else return;
   if (field) showFieldError(target, "");
   if (color) checkContrast();
@@ -439,19 +443,25 @@ $("editor").addEventListener("input", ({ target }) => {
   updateBar();
 });
 
+const CARD_RADIUS = { rounded: "4px", pill: "99px", square: "0" };
+
+// Cada tema se muestra con sus propios colores, fuente y forma de tarjeta
 $("themes").append(
   ...THEMES.map(({ name, colors, look }) => {
     const button = document.createElement("button");
-    const sample = document.createElement("span");
+    const card = document.createElement("i");
     button.type = "button";
-    sample.style.background = colors.card;
-    sample.style.borderColor = colors.accent;
+    button.dataset.theme = name;
     button.style.background =
-      look.background === "solid"
-        ? colors.backgroundTop
-        : `linear-gradient(174deg, ${colors.backgroundTop}, ${colors.backgroundBottom})`;
-    button.style.color = colors.text;
-    button.append(sample, name);
+      look.background === "gradient"
+        ? `linear-gradient(175deg, ${colors.backgroundTop}, ${colors.backgroundBottom})`
+        : colors.backgroundTop;
+    button.style.color = contrast(colors.text, colors.backgroundTop) >= 4.5 ? colors.text : "#ffffff";
+    button.style.fontFamily = `"${look.font}", sans-serif`;
+    card.style.background = look.cardStyle === "outline" ? "none" : colors.card;
+    card.style.borderColor = colors.accent;
+    card.style.borderRadius = CARD_RADIUS[look.cardShape];
+    button.append(name, card, card.cloneNode());
     button.addEventListener("click", () => {
       site.colors = { ...colors };
       site.look = { ...look };
@@ -461,6 +471,23 @@ $("themes").append(
     return button;
   }),
 );
+
+// Solo se descargan las letras de cada nombre
+for (const { name, look } of THEMES) {
+  const link = document.createElement("link");
+  const family = `${look.font.replaceAll(" ", "+")}:wght@${FONT_WEIGHTS.get(look.font)}`;
+  link.rel = "stylesheet";
+  link.href = `https://fonts.googleapis.com/css2?family=${family}&text=${encodeURIComponent(name)}&display=swap`;
+  document.head.append(link);
+}
+
+function markTheme() {
+  const same = (a, b) => Object.keys(a).every((key) => a[key] === b[key]);
+  for (const { name, colors, look } of THEMES) {
+    const active = same(colors, site.colors) && same(look, site.look);
+    $("themes").querySelector(`[data-theme="${name}"]`).setAttribute("aria-pressed", active);
+  }
+}
 
 for (const field of siteInputs("image")) {
   const key = field.dataset.image;
@@ -538,6 +565,7 @@ function showStatus(message, isError = false) {
 
 function updateBar() {
   schedulePreview();
+  markTheme();
   if (isDirty()) showStatus("Hay cambios sin guardar.");
   else $("bar").hidden = true;
 }

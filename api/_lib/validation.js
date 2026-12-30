@@ -1,8 +1,10 @@
+import { defaultContent } from "../../default-content.js";
 import { FONT_WEIGHTS } from "../../fonts.js";
 import { LOOK } from "../../look.js";
 
 const MAX_LINKS = 30;
 const MAX_TEXT = 40;
+const MAX_BIO = 140;
 const MAX_ICON_CHARS = 60_000;
 const MAX_IMAGE_CHARS = 250_000;
 const MAX_PHOTO_CHARS = 900_000;
@@ -11,7 +13,7 @@ const ID = /^[a-z0-9-]{1,60}$/;
 const COLOR = /^#[0-9a-f]{6}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COLORS = ["backgroundTop", "backgroundBottom", "card", "accent", "text"];
-const IMAGE_PATH = /^\/(imagenes|favicon)\/[\w-]+\.(svg|png)$/;
+const IMAGE_PATH = /^\/imagenes\/[\w-]+\.svg$/;
 const IMAGE_DATA = /^data:image\/(svg\+xml|png|jpeg);base64,[A-Za-z0-9+/]+=*$/;
 const PROTOCOLS = new Set(["https:", "http:", "mailto:", "tel:"]);
 
@@ -52,16 +54,17 @@ function validateLook(input) {
     }),
   );
   const { font } = input;
-  if (font !== "original" && !FONT_WEIGHTS.has(font)) {
+  if (!FONT_WEIGHTS.has(font)) {
     throw new ValidationError("Esa tipografía no está en Google Fonts.");
   }
-  return { ...look, font, logoGlow: input.logoGlow !== false };
+  return { ...look, font };
 }
 
 function validateSite(input) {
   const site = input ?? {};
   return {
     name: text(site.name, MAX_TEXT, `El nombre de la marca va de 1 a ${MAX_TEXT} caracteres.`),
+    bio: optional(site.bio, (value) => text(value, MAX_BIO, `La descripción va hasta ${MAX_BIO} caracteres.`)),
     email: optional(site.email, (value) => {
       const email = text(value, 200, "El email de contacto no es válido.");
       if (!EMAIL.test(email)) throw new ValidationError("El email de contacto no es válido.");
@@ -112,4 +115,21 @@ function validateLinks(input) {
 // Devuelve una copia limpia, solo con los campos conocidos
 export function validateContent(input) {
   return { site: validateSite(input?.site), links: validateLinks(input?.links) };
+}
+
+const isUploaded = (value) => typeof value === "string" && value.startsWith("data:");
+
+// Completa contenido guardado por versiones anteriores: lo que falta o ya no
+// existe toma el valor inicial
+export function upgradeContent({ site, links }) {
+  const base = defaultContent.site;
+  const look = { ...base.look };
+  for (const [key, options] of Object.entries(LOOK)) {
+    if (Object.hasOwn(options, site.look?.[key] ?? "")) look[key] = site.look[key];
+  }
+  if (FONT_WEIGHTS.has(site.look?.font)) look.font = site.look.font;
+  const images = Object.fromEntries(
+    ["logo", "nameImage", "favicon", "backgroundImage"].map((key) => [key, isUploaded(site[key]) ? site[key] : null]),
+  );
+  return { site: { ...base, ...site, ...images, look }, links };
 }
