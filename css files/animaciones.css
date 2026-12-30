@@ -8,22 +8,22 @@
   
   @keyframes flash {
     0%, 50%, 100% {
-        border: solid #558c8c 3px;
-        -webkit-box-shadow: 0px 0px 112px -4px rgba(85,140,140,1);
-        -moz-box-shadow: 0px 0px 112px -4px rgba(85,140,140,1);
-        box-shadow: 0px 0px 112px -4px rgba(85,140,140,1);
+        border: solid var(--paleDogwood) 3px;
+        -webkit-box-shadow: 0px 0px 112px -4px var(--paleDogwood);
+        -moz-box-shadow: 0px 0px 112px -4px var(--paleDogwood);
+        box-shadow: 0px 0px 112px -4px var(--paleDogwood);
     }
     
     25%, 75% {
-        border: solid #e1dee9 3px;
-        -webkit-box-shadow: 0px 0px 112px -4px rgba(225,222,233,1);
-        -moz-box-shadow: 0px 0px 112px -4px rgba(225,222,233,1);
-        box-shadow: 0px 0px 112px -4px rgba(225,222,233,1);
+        border: solid var(--darkCyan) 3px;
+        -webkit-box-shadow: 0px 0px 112px -4px var(--darkCyan);
+        -moz-box-shadow: 0px 0px 112px -4px var(--darkCyan);
+        box-shadow: 0px 0px 112px -4px var(--darkCyan);
     }
   }
   @keyframes flashContainer {
     0%, 50%, 100% {
-        border: solid #558c8c 2px;
+        border: solid #F7B4B3 2px;
 
     }
     
@@ -39,22 +39,38 @@
     animation-duration: 10s;
   }
 
+  .container-social-media{
+    transition: all 800ms;
+
+  }
+  /* Con teclado se ve igual que con el mouse; en pantallas táctiles no queda pegado */
+  .links-container:focus-visible .container-social-media{
+    outline: solid var(--lavander) 3px;
+    outline-offset: 4px;
+  }
+  .links-container:active .container-social-media{
+    transform: scale(0.97);
+    transition-duration: 100ms;
+  }
+
+  @media (hover: hover) {
   .container-social-media:hover{
     animation: none;
     background-color:var(--paleDogwood);
     border: solid var(--darkCyan) 2px;
     transform: scale(1.1);
-    transition: all 800ms;
     
 }
 
 .container-social-media:hover .logo-container {
   transform: rotate(360deg) scale(1.5);
   transition: all 700ms;
-  color: var(--darkCyan);
+  color: var(--sobreAcento);
+  filter: invert();
   
 }
 .container-social-media:hover .container-texto {
-    color: var(--darkCyan);
+    color: var(--sobreAcento);
     font-weight: bold;
-}  
+}
+}

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Shantell+Sans:wght@400..700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/admin/admin.css" />
+    <script src="/admin/admin.js" type="module"></script>
+  </head>
+  <body>
+    <main id="login" class="login" hidden>
+      <form id="login-form">
+        <h1>Editar la página</h1>
+        <input type="text" name="username" value="admin" autocomplete="username" hidden />
+        <label for="password">Contraseña</label>
+        <div class="password">
+          <input id="password" name="password" type="password" autocomplete="current-password" aria-describedby="login-error" required />
+          <button id="show-password" type="button" class="quiet" aria-pressed="false" aria-controls="password">Mostrar</button>
+        </div>
+        <p id="login-error" class="error" role="alert"></p>
+        <button class="primary">Entrar</button>
+      </form>
+    </main>
+
+    <main id="editor" class="editor" hidden>
+      <header>
+        <h1>Tu página</h1>
+        <nav>
+          <button id="toggle-preview" type="button" class="quiet" aria-pressed="false">Vista previa</button>
+          <a href="/" target="_blank" rel="noopener">Ver el sitio</a>
+          <button id="logout" type="button" class="quiet">Salir</button>
+        </nav>
+      </header>
+      <div class="tabs" role="tablist" aria-label="Secciones">
+        <button type="button" role="tab" id="tab-links" aria-controls="panel-links" aria-selected="true">Enlaces</button>
+        <button type="button" role="tab" id="tab-brand" aria-controls="panel-brand" aria-selected="false" tabindex="-1">Marca</button>
+        <button type="button" role="tab" id="tab-look" aria-controls="panel-look" aria-selected="false" tabindex="-1">Apariencia</button>
+      </div>
+
+      <section id="panel-links" role="tabpanel" aria-labelledby="tab-links">
+      <ol id="list"></ol>
+      <p id="empty" hidden>Todavía no hay enlaces. Agregá el primero.</p>
+      <button id="add" type="button" class="add">Agregar enlace</button>
+      </section>
+
+      <section id="panel-brand" role="tabpanel" aria-labelledby="tab-brand" hidden>
+      <div id="site" class="fields site">
+        <label>Nombre <input data-site="name" maxlength="40" autocomplete="off" required />
+          <span class="error" data-error></span>
+        </label>
+        <label>Email de contacto (opcional) <input data-site="email" inputmode="email" autocomplete="off" autocapitalize="off" />
+          <span class="error" data-error></span>
+        </label>
+        <div class="image-field" data-image="logo">
+          <span class="image-title">Logo</span>
+          <img alt="" />
+          <label class="upload">Subir <span class="sr-only">logo</span><input type="file" accept="image/svg+xml,image/png,image/jpeg" /></label>
+          <button type="button" class="danger">Quitar</button>
+          <p class="error" role="alert"></p>
+        </div>
+        <div class="image-field" data-image="nameImage">
+          <span class="image-title">Imagen con el nombre</span>
+          <img alt="" />
+          <label class="upload">Subir <span class="sr-only">imagen con el nombre</span><input type="file" accept="image/svg+xml,image/png,image/jpeg" /></label>
+          <button type="button" class="danger">Quitar</button>
+          <small>Sin imagen, se muestra el nombre escrito.</small>
+          <p class="error" role="alert"></p>
+        </div>
+      </div>
+
+      </section>
+
+      <section id="panel-look" role="tabpanel" aria-labelledby="tab-look" hidden>
+      <div id="look" class="fields site">
+        <fieldset>
+          <legend>Temas</legend>
+          <small>Cambian los colores y el estilo. Después podés ajustar lo que quieras.</small>
+          <div id="themes" class="themes"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Colores</legend>
+          <div class="colors">
+            <label><input type="color" data-color="backgroundTop" /> Fondo, arriba</label>
+            <label><input type="color" data-color="backgroundBottom" /> Fondo, abajo</label>
+            <label><input type="color" data-color="card" /> Tarjetas</label>
+            <label><input type="color" data-color="accent" /> Bordes</label>
+            <label><input type="color" data-color="text" /> Texto</label>
+          </div>
+          <p id="contrast" class="warning" role="status"></p>
+        </fieldset>
+        <div class="pair">
+          <label>Fondo <select data-look="background"></select></label>
+          <label>Trama <select data-look="pattern"></select></label>
+        </div>
+        <div class="image-field" data-image="backgroundImage">
+          <span class="image-title">Foto de fondo</span>
+          <img alt="" />
+          <label class="upload">Subir <span class="sr-only">foto de fondo</span><input type="file" accept="image/png,image/jpeg" /></label>
+          <button type="button" class="danger">Quitar</button>
+          <p class="error" role="alert"></p>
+        </div>
+        <label>Tipografía <select data-look="font"></select></label>
+        <div class="pair">
+          <label>Forma de las tarjetas <select data-look="cardShape"></select></label>
+          <label>Estilo de las tarjetas <select data-look="cardStyle"></select></label>
+        </div>
+        <div class="pair">
+          <label>Forma del logo <select data-look="logoShape"></select></label>
+          <label class="check"><input type="checkbox" data-look="logoGlow" /> Brillo animado</label>
+        </div>
+      </div>
+      </section>
+      <p id="announcer" class="sr-only" aria-live="polite"></p>
+    </main>
+
+    <aside id="preview" class="preview" hidden>
+    </aside>
+
+    <div id="bar" class="bar" hidden>
+      <p id="status" role="status"></p>
+      <button id="undo" type="button" class="quiet" hidden>Deshacer</button>
+      <button id="discard" type="button" class="quiet">Descartar</button>
+      <button id="save" type="button" class="primary">Guardar cambios</button>
+    </div>
+
+    <template id="link-template">
+      <li class="link">
+        <div class="row">
+          <button type="button" class="card" aria-expanded="false">
+            <img class="card-icon" alt="" />
+            <span class="card-text"></span>
+            <span class="card-hidden">Oculto</span>
+          </button>
+          <button type="button" class="move" data-move="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+          </button>
+          <button type="button" class="move" data-move="1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+        </div>
+        <div class="fields" hidden>
+          <label>Texto <input data-field="text" maxlength="40" autocomplete="off" required />
+            <span class="error" data-error></span>
+          </label>
+          <label>URL <input data-field="href" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" required />
+            <span class="error" data-error></span>
+          </label>
+          <fieldset>
+            <legend>Ícono</legend>
+            <div class="icons"></div>
+            <label class="upload">Subir ícono (SVG o PNG)
+              <input type="file" accept="image/svg+xml,image/png" />
+            </label>
+            <p class="error upload-error" role="alert"></p>
+          </fieldset>
+          <div class="fields-end">
+            <label class="check"><input type="checkbox" data-field="visible" /> Mostrar en el sitio</label>
+            <button type="button" class="danger">Eliminar enlace</button>
+          </div>
+        </div>
+      </li>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,602 @@
+import { contrast } from "/color.js";
+import { LOOK, THEMES } from "/look.js";
+import { renderPage } from "/render-page.js";
+
+const ICONS = [
+  ["instagram-logo.svg", "Instagram"],
+  ["whatsapp-svgrepo-com.svg", "WhatsApp"],
+  ["bx-shopping-bag.svg", "Tienda"],
+  ["facebook-svgrepo-com.svg", "Facebook"],
+  ["tiktok.svg", "TikTok"],
+  ["youtube.svg", "YouTube"],
+  ["pinterest.svg", "Pinterest"],
+  ["telegram.svg", "Telegram"],
+  ["linkeding.svg", "LinkedIn"],
+  ["blog-writing-svgrepo-com.svg", "Blog"],
+  ["web.svg", "Sitio web"],
+  ["email.svg", "Email"],
+  ["ubicacion.svg", "Ubicación"],
+  ["calendario.svg", "Calendario"],
+  ["catalogo.svg", "Catálogo"],
+].map(([file, name]) => ({ src: `/imagenes/${file}`, name }));
+
+const ICON = { pixels: 96, maxChars: 60_000 };
+const BRAND_IMAGE = { pixels: 500, maxChars: 250_000 };
+const PHOTO = { pixels: 1600, maxChars: 900_000, type: "image/jpeg" };
+const FAVICON = { pixels: 64, maxChars: 60_000 };
+
+const $ = (id) => document.getElementById(id);
+
+let site = null;
+let links = [];
+let version = null;
+let saved = null; // última versión guardada, para saber si hay cambios
+let openId = null;
+
+const snapshot = () => JSON.stringify({ site, links });
+const isDirty = () => saved !== null && snapshot() !== saved;
+
+function setContent(content) {
+  ({ site, links } = structuredClone(content));
+  saved = snapshot();
+  document.title = `Admin de ${site.name}`;
+  openId = null;
+}
+
+async function api(path, method = "GET", body) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body && JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("No hay conexión. Probá de nuevo.");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw Object.assign(new Error(data.error ?? "Algo falló en el servidor."), { status: response.status });
+  }
+  return data;
+}
+
+/* Sesión */
+
+function showLogin(message = "") {
+  $("editor").hidden = true;
+  $("preview").hidden = true;
+  $("bar").hidden = true;
+  $("login").hidden = false;
+  $("login-error").textContent = message;
+  $("password").focus();
+}
+
+function showEditor() {
+  $("login").hidden = true;
+  $("editor").hidden = false;
+  $("preview").hidden = false;
+  render();
+  renderSite();
+}
+
+async function load() {
+  try {
+    const data = await api("/api/admin/content");
+    setContent(data.content);
+    version = data.version;
+    showEditor();
+  } catch (err) {
+    showLogin(err.status === 401 ? "" : err.message);
+  }
+}
+
+$("login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.submitter ?? event.target.querySelector("button");
+  button.disabled = true;
+  $("login-error").textContent = "";
+  try {
+    await api("/api/admin/session", "POST", { password: $("password").value });
+    $("password").value = "";
+    // Si la sesión venció con cambios sin guardar, se conservan
+    if (isDirty()) showEditor();
+    else await load();
+  } catch (err) {
+    showLogin(err.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("logout").addEventListener("click", async () => {
+  if (isDirty() && !confirm("Hay cambios sin guardar. ¿Salir igual?")) return;
+  try {
+    await api("/api/admin/session", "DELETE");
+  } catch (err) {
+    return showStatus(err.message, true);
+  }
+  saved = null;
+  showLogin();
+});
+
+$("show-password").addEventListener("click", ({ currentTarget }) => {
+  const show = $("password").type === "password";
+  $("password").type = show ? "text" : "password";
+  currentTarget.textContent = show ? "Ocultar" : "Mostrar";
+  currentTarget.setAttribute("aria-pressed", show);
+});
+
+/* Pestañas */
+
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+
+function selectTab(selected) {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute("aria-selected", active);
+    tab.tabIndex = active ? 0 : -1;
+    $(tab.getAttribute("aria-controls")).hidden = !active;
+  }
+}
+
+for (const [index, tab] of tabs.entries()) {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", ({ key }) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[key];
+    if (!step) return;
+    const next = tabs[(index + step + tabs.length) % tabs.length];
+    selectTab(next);
+    next.focus();
+  });
+}
+
+/* Lista */
+
+function render() {
+  $("list").replaceChildren(...links.map(renderLink));
+  $("empty").hidden = links.length > 0;
+  updateBar();
+}
+
+function renderLink(link, index) {
+  const item = $("link-template").content.firstElementChild.cloneNode(true);
+  const card = item.querySelector(".card");
+  const fields = item.querySelector(".fields");
+  item.dataset.id = link.id;
+
+  const paintCard = () => {
+    item.classList.toggle("is-hidden", !link.visible);
+    item.querySelector(".card-icon").src = link.img;
+    item.querySelector(".card-text").textContent = link.text || "Enlace nuevo";
+  };
+  const changed = () => {
+    paintCard();
+    updateBar();
+  };
+
+  const setOpen = (open) => {
+    card.setAttribute("aria-expanded", open);
+    fields.hidden = !open;
+  };
+  setOpen(link.id === openId);
+  card.addEventListener("click", () => {
+    openId = openId === link.id ? null : link.id;
+    render();
+    focusIn(link.id, ".card");
+  });
+
+  for (const button of item.querySelectorAll(".move")) {
+    const step = Number(button.dataset.move);
+    const target = index + step;
+    button.disabled = target < 0 || target >= links.length;
+    button.setAttribute("aria-label", `${step < 0 ? "Subir" : "Bajar"} ${link.text || "enlace"}`);
+    button.addEventListener("click", () => {
+      links.splice(target, 0, ...links.splice(index, 1));
+      render();
+      const same = `[data-move="${step}"]`;
+      focusIn(link.id, [`${same}:not(:disabled)`, ".move:not(:disabled)"]);
+      $("announcer").textContent = `${link.text || "Enlace"}: posición ${target + 1} de ${links.length}`;
+    });
+  }
+
+  for (const input of fields.querySelectorAll("[data-field]")) {
+    const field = input.dataset.field;
+    if (input.type === "checkbox") {
+      input.checked = link[field];
+      input.addEventListener("change", () => {
+        link[field] = input.checked;
+        changed();
+      });
+      continue;
+    }
+    input.value = link[field];
+    input.addEventListener("input", () => {
+      link[field] = input.value;
+      showFieldError(input, "");
+      changed();
+    });
+    if (field === "href") {
+      input.addEventListener("change", () => {
+        input.value = link.href = normalizeUrl(input.value);
+        changed();
+      });
+    }
+  }
+
+  setUpIcons(fields, link, changed);
+
+  item.querySelector(".danger").addEventListener("click", () => {
+    links.splice(index, 1);
+    render();
+    offerUndo(link, index);
+  });
+
+  paintCard();
+  return item;
+}
+
+// Enfoca el primer selector que exista dentro del enlace
+function focusIn(id, selectors) {
+  const item = $("list").querySelector(`[data-id="${id}"]`);
+  [selectors].flat().map((selector) => item?.querySelector(selector)).find(Boolean)?.focus();
+}
+
+let removed = null;
+
+function offerUndo(link, index) {
+  showStatus(`Eliminaste «${link.text || "Enlace nuevo"}».`);
+  removed = { link, index };
+  $("undo").hidden = false;
+  $("undo").focus();
+}
+
+$("undo").addEventListener("click", () => {
+  const { link, index } = removed;
+  links.splice(index, 0, link);
+  selectTab($("tab-links"));
+  render();
+  focusIn(link.id, ".card");
+});
+
+function normalizeUrl(value) {
+  const url = value.trim();
+  if (!url || /^(https?:|mailto:|tel:)/i.test(url)) return url;
+  if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(url)) return `mailto:${url}`;
+  return /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(url) ? url : `https://${url}`;
+}
+
+$("add").addEventListener("click", () => {
+  const link = {
+    id: `link-${crypto.randomUUID()}`,
+    text: "",
+    href: "",
+    img: "/imagenes/web.svg",
+    visible: true,
+  };
+  links.push(link);
+  openId = link.id;
+  render();
+  focusIn(link.id, '[data-field="text"]');
+});
+
+/* Íconos */
+
+function setUpIcons(fields, link, changed) {
+  const container = fields.querySelector(".icons");
+  const upload = fields.querySelector(".upload input");
+  const uploadError = fields.querySelector(".upload-error");
+
+  const paint = () => {
+    const known = ICONS.some((icon) => icon.src === link.img);
+    const options = known ? ICONS : [...ICONS, { src: link.img, name: "Ícono propio" }];
+    container.replaceChildren(
+      ...options.map(({ src, name }) => {
+        const label = document.createElement("label");
+        const radio = document.createElement("input");
+        const image = document.createElement("img");
+        label.title = name;
+        radio.type = "radio";
+        radio.name = `icon-${link.id}`;
+        radio.checked = src === link.img;
+        radio.addEventListener("change", () => {
+          link.img = src;
+          changed();
+        });
+        image.src = src;
+        image.alt = name;
+        label.append(radio, image);
+        return label;
+      }),
+    );
+  };
+
+  upload.addEventListener("change", async () => {
+    const [file] = upload.files;
+    upload.value = "";
+    if (!file) return;
+    uploadError.textContent = "";
+    try {
+      link.img = await readImage(file, ICON);
+      paint();
+      changed();
+    } catch (err) {
+      uploadError.textContent = err.message;
+    }
+  });
+
+  paint();
+}
+
+/* Imágenes */
+
+function toDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("No se pudo leer el archivo."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function shrink(src, pixels, type) {
+  const image = new Image();
+  image.src = src;
+  await image.decode().catch(() => {
+    throw new Error("No se pudo leer la imagen.");
+  });
+  // Un SVG sin medidas informa 0: se lo dibuja cuadrado
+  const width = image.naturalWidth || pixels;
+  const height = image.naturalHeight || pixels;
+  const scale = Math.min(1, pixels / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL(type, 0.85);
+}
+
+// Las imágenes viajan dentro del contenido: se achican antes de guardarlas
+async function readImage(file, { pixels, maxChars, type = file.type }) {
+  if (!["image/svg+xml", "image/png", "image/jpeg"].includes(file.type)) {
+    throw new Error("Usá un archivo SVG, PNG o JPG.");
+  }
+  const original = await toDataUrl(file);
+  const result = file.type === "image/svg+xml" ? original : await shrink(original, pixels, type);
+  if (result.length > maxChars) throw new Error("La imagen es muy pesada. Usá una más simple.");
+  return result;
+}
+
+/* Marca */
+
+const siteInputs = (attribute) => document.querySelectorAll(`.site [data-${attribute}]`);
+
+for (const select of document.querySelectorAll("select[data-look]")) {
+  const options = Object.entries(LOOK[select.dataset.look]);
+  select.append(...options.map(([value, label]) => new Option(label, value)));
+}
+
+function renderSite() {
+  for (const input of siteInputs("site")) {
+    input.value = site[input.dataset.site] ?? "";
+    showFieldError(input, "");
+  }
+  for (const input of siteInputs("color")) input.value = site.colors[input.dataset.color];
+  for (const input of siteInputs("look")) {
+    const value = site.look[input.dataset.look];
+    if (input.type === "checkbox") input.checked = value;
+    else input.value = value;
+  }
+  for (const field of siteInputs("image")) {
+    const src = site[field.dataset.image];
+    field.querySelector("img").hidden = !src;
+    field.querySelector(".danger").hidden = !src;
+    field.querySelector(".error").textContent = "";
+    if (src) field.querySelector("img").src = src;
+  }
+  checkContrast();
+  $("look").querySelector('[data-image="backgroundImage"]').hidden = site.look.background !== "image";
+}
+
+function checkContrast() {
+  const { text, card } = site.colors;
+  $("contrast").textContent =
+    contrast(text, card) < 4.5 ? "El texto se lee poco sobre las tarjetas. Probá con colores más distintos." : "";
+}
+
+$("editor").addEventListener("input", ({ target }) => {
+  const { site: field, color, look } = target.dataset;
+  if (field) site[field] = target.value;
+  else if (color) site.colors[color] = target.value;
+  else if (look) site.look[look] = target.type === "checkbox" ? target.checked : target.value;
+  else return;
+  if (field) showFieldError(target, "");
+  if (color) checkContrast();
+  if (look === "background") renderSite();
+  updateBar();
+});
+
+$("themes").append(
+  ...THEMES.map(({ name, colors, look }) => {
+    const button = document.createElement("button");
+    const sample = document.createElement("span");
+    button.type = "button";
+    sample.style.background = colors.card;
+    sample.style.borderColor = colors.accent;
+    button.style.background =
+      look.background === "solid"
+        ? colors.backgroundTop
+        : `linear-gradient(174deg, ${colors.backgroundTop}, ${colors.backgroundBottom})`;
+    button.style.color = colors.text;
+    button.append(sample, name);
+    button.addEventListener("click", () => {
+      site.colors = { ...colors };
+      site.look = { ...look };
+      renderSite();
+      updateBar();
+    });
+    return button;
+  }),
+);
+
+for (const field of siteInputs("image")) {
+  const key = field.dataset.image;
+  const upload = field.querySelector("input");
+  const setImage = (src, favicon) => {
+    site[key] = src;
+    if (key === "logo") site.favicon = favicon; // el logo también es el ícono de la pestaña
+    renderSite();
+    updateBar();
+  };
+  upload.addEventListener("change", async () => {
+    const [file] = upload.files;
+    upload.value = "";
+    if (!file) return;
+    try {
+      const src = await readImage(file, key === "backgroundImage" ? PHOTO : BRAND_IMAGE);
+      setImage(src, await shrink(src, FAVICON.pixels, "image/png"));
+    } catch (err) {
+      field.querySelector(".error").textContent = err.message;
+    }
+  });
+  field.querySelector(".danger").addEventListener("click", () => {
+    setImage(null, null);
+    upload.focus();
+  });
+}
+
+/* Vista previa */
+
+let previewTimer;
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(updatePreview, $("preview").childElementCount ? 250 : 0);
+}
+
+// Carga la versión nueva detrás y recién ahí reemplaza a la anterior, sin parpadeo
+function updatePreview() {
+  const [current] = $("preview").children;
+  const next = document.createElement("iframe");
+  next.title = "Vista previa del sitio";
+  next.sandbox = "allow-same-origin"; // sin scripts; permite conservar el scroll
+  next.className = "is-loading";
+  next.addEventListener("load", () => {
+    if (!next.isConnected) return;
+    next.contentWindow.scrollTo(0, current?.contentWindow?.scrollY ?? 0);
+    next.classList.remove("is-loading");
+    while (next.previousElementSibling) next.previousElementSibling.remove();
+  });
+  next.srcdoc = renderPage({ site, links });
+  $("preview").append(next);
+}
+
+// En el celular la vista previa tapa el editor; en pantallas grandes está siempre
+function setPreviewOpen(open) {
+  document.body.classList.toggle("preview-open", open);
+  $("toggle-preview").setAttribute("aria-pressed", open);
+  $("toggle-preview").textContent = open ? "Volver a editar" : "Vista previa";
+}
+
+$("toggle-preview").addEventListener("click", () => {
+  setPreviewOpen(!document.body.classList.contains("preview-open"));
+});
+
+/* Guardado */
+
+let statusTimer;
+function showStatus(message, isError = false) {
+  clearTimeout(statusTimer);
+  $("bar").hidden = false;
+  $("bar").classList.toggle("is-error", isError);
+  $("status").textContent = message;
+  $("save").hidden = $("discard").hidden = !isDirty();
+  $("undo").hidden = true;
+}
+
+function updateBar() {
+  schedulePreview();
+  if (isDirty()) showStatus("Hay cambios sin guardar.");
+  else $("bar").hidden = true;
+}
+
+function showFieldError(input, message) {
+  const error = input.parentElement.querySelector("[data-error]");
+  if (!error) return;
+  error.id ||= `error-${crypto.randomUUID()}`;
+  error.textContent = message;
+  if (message) {
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", error.id);
+  } else {
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-describedby");
+  }
+}
+
+// Busca el primer dato que falta, abre su sección y muestra el error en el campo
+function findProblem() {
+  if (!site.name.trim()) {
+    return showProblem("tab-brand", () => $("panel-brand").querySelector('[data-site="name"]'), "Escribí el nombre de la marca.");
+  }
+  if (site.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(site.email.trim())) {
+    return showProblem("tab-brand", () => $("panel-brand").querySelector('[data-site="email"]'), "Revisá el email: tiene que ser como nombre@dominio.com.");
+  }
+  for (const link of links) {
+    const field = !link.text.trim() ? "text" : !URL.canParse(link.href) ? "href" : null;
+    if (!field) continue;
+    openId = link.id;
+    render();
+    return showProblem(
+      "tab-links",
+      () => $("list").querySelector(`[data-id="${link.id}"] [data-field="${field}"]`),
+      field === "text" ? "Escribí el texto que va a ver la gente." : "Pegá la dirección completa, como https://ejemplo.com.",
+    );
+  }
+  return false;
+}
+
+function showProblem(tab, findInput, message) {
+  setPreviewOpen(false);
+  selectTab($(tab));
+  const input = findInput();
+  showFieldError(input, message);
+  input.focus();
+  showStatus("Falta completar un dato.", true);
+  return true;
+}
+
+$("save").addEventListener("click", async () => {
+  if (findProblem()) return;
+
+  $("save").disabled = true;
+  $("editor").inert = true;
+  $("status").textContent = "Guardando…";
+  try {
+    const data = await api("/api/admin/content", "PUT", { content: { site, links }, version });
+    setContent(data.content);
+    version = data.version;
+    render();
+    renderSite();
+    showStatus(data.published ? "Cambios guardados. Ya están en el sitio." : "Cambios guardados. Se van a ver en unos minutos.");
+    statusTimer = setTimeout(updateBar, 5000);
+  } catch (err) {
+    if (err.status === 401) showLogin(`${err.message} Tus cambios siguen acá.`);
+    else showStatus(err.message, true);
+  } finally {
+    $("save").disabled = false;
+    $("editor").inert = false;
+  }
+});
+
+$("discard").addEventListener("click", () => {
+  if (!confirm("¿Descartar los cambios sin guardar?")) return;
+  setContent(JSON.parse(saved));
+  render();
+  renderSite();
+});
+
+addEventListener("beforeunload", (event) => {
+  if (isDirty()) event.preventDefault();
+});
+
+load();
