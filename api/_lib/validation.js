@@ -74,6 +74,7 @@ function validateSite(input) {
     nameImage: optional(site.nameImage, (value) =>
       image(value, MAX_IMAGE_CHARS, "La imagen del nombre no es válida."),
     ),
+    logoIcon: optional(site.logoIcon, (value) => image(value, MAX_ICON_CHARS, "El ícono del logo no es válido.")),
     favicon: optional(site.favicon, (value) => image(value, MAX_ICON_CHARS, "El ícono de la pestaña no es válido.")),
     backgroundImage: optional(site.backgroundImage, (value) =>
       image(value, MAX_PHOTO_CHARS, "La foto de fondo no es válida."),
@@ -129,7 +130,7 @@ export function upgradeContent({ site, links }) {
   }
   if (FONT_WEIGHTS.has(site.look?.font)) look.font = site.look.font;
   const images = Object.fromEntries(
-    ["logo", "nameImage", "favicon", "backgroundImage"].map((key) => [key, isUploaded(site[key]) ? site[key] : null]),
+    ["logo", "nameImage", "favicon", "logoIcon", "backgroundImage"].map((key) => [key, isUploaded(site[key]) ? site[key] : null]),
   );
   return { site: { ...base, ...site, ...images, look }, links };
 }

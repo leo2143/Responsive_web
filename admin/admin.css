@@ -558,6 +558,32 @@ legend {
   object-fit: contain;
 }
 
+.browser-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 210px;
+  min-height: 40px;
+  margin-right: 8px;
+  padding: 8px 14px;
+  background: var(--muted);
+  border-radius: 10px 10px 0 0;
+  font-size: 0.875rem;
+}
+
+.browser-tab img {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.browser-tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .themes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));

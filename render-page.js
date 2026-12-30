@@ -54,9 +54,9 @@ function fontUrl(font) {
   return `https://fonts.googleapis.com/css2?family=${font.replaceAll(" ", "+")}:wght@${FONT_WEIGHTS.get(font)}&amp;display=swap`;
 }
 
-// Sin logo, el ícono de la pestaña es la inicial con los colores de la marca
-function faviconUrl({ favicon, name, colors }) {
-  if (favicon) return favicon;
+// Ícono de la pestaña: el elegido, si no el logo, y si no la inicial de la marca
+export function faviconUrl({ favicon, logoIcon, name, colors }) {
+  if (favicon ?? logoIcon) return favicon ?? logoIcon;
   const initial = escape([...name.trim()][0]?.toUpperCase() ?? "");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${colors.accent}"/><text x="32" y="45" font-family="sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="${textOn(colors.accent)}">${initial}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -105,7 +105,8 @@ export function renderPage({ site, links }) {
     <meta name="theme-color" content="${site.colors.backgroundTop}" />
     <meta property="og:title" content="${escape(site.name)}" />
     <meta property="og:description" content="${escape(description)}" />
-    <link rel="icon" href="${escape(faviconUrl(site))}" />
+    <link rel="icon" href="${escape(faviconUrl(site))}" />${site.favicon ?? site.logoIcon ? `
+    <link rel="apple-touch-icon" href="${escape(faviconUrl(site))}" />` : ""}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="${fontUrl(site.look.font)}" />

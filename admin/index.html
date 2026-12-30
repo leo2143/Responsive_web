@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Admin</title>
+    <link id="admin-icon" rel="icon" href="data:," />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&display=swap" rel="stylesheet" />
@@ -71,6 +72,14 @@
           <label class="upload">Subir <span class="sr-only">imagen con el nombre</span><input type="file" accept="image/*" /></label>
           <button type="button" class="danger">Quitar</button>
           <small>Sin imagen, se muestra el nombre escrito.</small>
+          <p class="error" role="alert"></p>
+        </div>
+        <div class="image-field" data-image="favicon">
+          <span class="image-title">Ícono de la pestaña (favicon)</span>
+          <span class="browser-tab"><img alt="" /><span id="tab-name"></span></span>
+          <label class="upload">Subir <span class="sr-only">ícono de la pestaña</span><input type="file" accept="image/*" /></label>
+          <button type="button" class="danger">Quitar</button>
+          <small>Conviene una imagen cuadrada y simple. Sin una propia, se usa el logo o la inicial de la marca.</small>
           <p class="error" role="alert"></p>
         </div>
       </div>

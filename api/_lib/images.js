@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-const IMAGES = ["logo", "nameImage", "backgroundImage"];
+const IMAGES = ["logo", "nameImage", "backgroundImage", "favicon", "logoIcon"];
 
 export const imageVersion = (dataUrl) => createHash("sha256").update(dataUrl).digest("hex").slice(0, 16);
 

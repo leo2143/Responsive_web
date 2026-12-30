@@ -1,7 +1,7 @@
 import { contrast } from "/color.js";
 import { findFont, FONT_WEIGHTS } from "/fonts.js";
 import { LOOK, THEMES } from "/look.js";
-import { renderPage } from "/render-page.js";
+import { faviconUrl, renderPage } from "/render-page.js";
 
 const ICONS = [
   ["instagram-logo.svg", "Instagram"],
@@ -24,7 +24,8 @@ const ICONS = [
 const ICON = { pixels: 96, maxChars: 60_000 };
 const BRAND_IMAGE = { pixels: 800, maxChars: 300_000 };
 const PHOTO = { pixels: 1920, maxChars: 1_200_000, opaque: true };
-const FAVICON_PIXELS = 64;
+const FAVICON_SIZES = [180, 128, 96, 64]; // la mayor que entre
+const FAVICON_MAX_CHARS = 60_000;
 
 const $ = (id) => document.getElementById(id);
 
@@ -360,7 +361,25 @@ function draw(image, pixels, type, quality) {
   return canvas.toDataURL(type, quality);
 }
 
-const drawFavicon = async (src) => draw(await loadImage(src), FAVICON_PIXELS, "image/png");
+// PNG cuadrado, el formato que aceptan todos los navegadores. Si la imagen no
+// es cuadrada se centra, sin deformarla ni recortarla.
+async function drawFavicon(src) {
+  const image = await loadImage(src);
+  const width = image.naturalWidth || 1;
+  const height = image.naturalHeight || 1;
+  const canvas = document.createElement("canvas");
+  let result;
+  for (const size of FAVICON_SIZES) {
+    const scale = size / Math.max(width, height);
+    canvas.width = canvas.height = size;
+    canvas
+      .getContext("2d")
+      .drawImage(image, (size - width * scale) / 2, (size - height * scale) / 2, width * scale, height * scale);
+    result = canvas.toDataURL("image/png");
+    if (result.length <= FAVICON_MAX_CHARS) break;
+  }
+  return result;
+}
 
 // Las imágenes viajan dentro del contenido. Se acepta cualquier tamaño: primero
 // se baja la calidad y después las medidas, hasta que entra.
@@ -452,6 +471,7 @@ function renderSite() {
   checkContrast();
   $("look").querySelector('[data-image="backgroundImage"]').hidden = site.look.background !== "image";
   $("second-background").hidden = site.look.background !== "gradient";
+  showFavicon();
 }
 
 function checkContrast() {
@@ -521,9 +541,9 @@ function markTheme() {
 for (const field of siteInputs("image")) {
   const key = field.dataset.image;
   const upload = field.querySelector("input");
-  const setImage = (src, favicon) => {
+  const setImage = (src, logoIcon) => {
     site[key] = src;
-    if (key === "logo") site.favicon = favicon; // el logo también es el ícono de la pestaña
+    if (key === "logo") site.logoIcon = logoIcon;
     renderSite();
     updateBar();
   };
@@ -532,7 +552,10 @@ for (const field of siteInputs("image")) {
       upload,
       key === "backgroundImage" ? PHOTO : BRAND_IMAGE,
       field.querySelector(".error"),
-      async (src) => setImage(src, key === "logo" ? await drawFavicon(src) : null),
+      async (src) => {
+        if (key === "favicon") setImage(await drawFavicon(src));
+        else setImage(src, key === "logo" ? await drawFavicon(src) : null);
+      },
     ),
   );
   field.querySelector(".danger").addEventListener("click", () => {
@@ -589,7 +612,18 @@ function showStatus(message, isError = false) {
   $("undo").hidden = true;
 }
 
+// Se ve en la muestra y en la pestaña real del admin
+function showFavicon() {
+  const src = faviconUrl(site);
+  $("admin-icon").href = src;
+  $("tab-name").textContent = site.name || "Tu marca";
+  const image = document.querySelector('[data-image="favicon"] img');
+  image.src = src;
+  image.hidden = false;
+}
+
 function updateBar() {
+  showFavicon();
   schedulePreview();
   markTheme();
   if (isDirty()) showStatus("Hay cambios sin guardar.");

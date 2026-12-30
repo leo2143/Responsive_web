@@ -9,7 +9,7 @@ import { defaultContent } from "../default-content.js";
 import { findFont } from "../fonts.js";
 import { contrast, textOn } from "../color.js";
 import { THEMES } from "../look.js";
-import { renderPage } from "../render-page.js";
+import { faviconUrl, renderPage } from "../render-page.js";
 
 const PASSWORD = "una-clave-de-prueba";
 const { site } = defaultContent;
@@ -150,4 +150,14 @@ test("content saved by an older version is completed", () => {
   assert.equal(upgraded.site.look.cardShape, "pill");
   assert.equal(upgraded.site.look.font, site.look.font);
   assert.equal(upgraded.site.logo, null);
+});
+
+test("the favicon falls back from the chosen one to the logo and the initial", () => {
+  const favicon = "data:image/png;base64,ZmF2";
+  const logoIcon = "data:image/png;base64,bG9nbw==";
+  assert.equal(faviconUrl({ ...site, favicon, logoIcon }), favicon);
+  assert.equal(faviconUrl({ ...site, logoIcon }), logoIcon);
+  assert.match(decodeURIComponent(faviconUrl({ ...site, name: "ñandú" })), />Ñ</);
+  const page = withImageUrls({ site: { ...site, favicon }, links });
+  assert.match(renderPage(page), /rel="apple-touch-icon" href="\/api\/image\?name=favicon&amp;v=/);
 });

@@ -8,7 +8,8 @@ export const defaultContent = {
     email: null,
     logo: null,
     nameImage: null,
-    favicon: null,
+    favicon: null, // elegido en el admin
+    logoIcon: null, // versión chica del logo, para cuando no hay favicon
     backgroundImage: null,
     colors: THEMES[0].colors,
     look: THEMES[0].look,
