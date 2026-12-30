@@ -6,15 +6,15 @@ const MAX_LINKS = 30;
 const MAX_TEXT = 40;
 const MAX_BIO = 140;
 const MAX_ICON_CHARS = 60_000;
-const MAX_IMAGE_CHARS = 250_000;
-const MAX_PHOTO_CHARS = 900_000;
+const MAX_IMAGE_CHARS = 300_000;
+const MAX_PHOTO_CHARS = 1_200_000;
 
 const ID = /^[a-z0-9-]{1,60}$/;
 const COLOR = /^#[0-9a-f]{6}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COLORS = ["backgroundTop", "backgroundBottom", "card", "accent", "text"];
 const IMAGE_PATH = /^\/imagenes\/[\w-]+\.svg$/;
-const IMAGE_DATA = /^data:image\/(svg\+xml|png|jpeg);base64,[A-Za-z0-9+/]+=*$/;
+const IMAGE_DATA = /^data:image\/(svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
 const PROTOCOLS = new Set(["https:", "http:", "mailto:", "tel:"]);
 
 export class ValidationError extends Error {}

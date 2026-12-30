@@ -59,15 +59,16 @@
         </label>
         <div class="image-field" data-image="logo">
           <span class="image-title">Logo</span>
+          <small>De cualquier tamaño: se optimiza solo.</small>
           <img alt="" />
-          <label class="upload">Subir <span class="sr-only">logo</span><input type="file" accept="image/svg+xml,image/png,image/jpeg" /></label>
+          <label class="upload">Subir <span class="sr-only">logo</span><input type="file" accept="image/*" /></label>
           <button type="button" class="danger">Quitar</button>
           <p class="error" role="alert"></p>
         </div>
         <div class="image-field" data-image="nameImage">
           <span class="image-title">Imagen con el nombre</span>
           <img alt="" />
-          <label class="upload">Subir <span class="sr-only">imagen con el nombre</span><input type="file" accept="image/svg+xml,image/png,image/jpeg" /></label>
+          <label class="upload">Subir <span class="sr-only">imagen con el nombre</span><input type="file" accept="image/*" /></label>
           <button type="button" class="danger">Quitar</button>
           <small>Sin imagen, se muestra el nombre escrito.</small>
           <p class="error" role="alert"></p>
@@ -116,9 +117,9 @@
           <div class="image-field" data-image="backgroundImage">
             <span class="image-title">Foto de fondo</span>
             <img alt="" />
-            <label class="upload">Subir <span class="sr-only">foto de fondo</span><input type="file" accept="image/png,image/jpeg" /></label>
+            <label class="upload">Subir <span class="sr-only">foto de fondo</span><input type="file" accept="image/*" /></label>
             <button type="button" class="danger">Quitar</button>
-            <small>Se le agrega un velo del color de fondo para que el texto se lea.</small>
+            <small>Puede ser de cualquier tamaño. Se le agrega un velo del color de fondo para que el texto se lea.</small>
             <p class="error" role="alert"></p>
           </div>
         </div>
@@ -174,8 +175,8 @@
           <fieldset>
             <legend>Ícono</legend>
             <div class="icons"></div>
-            <label class="upload">Subir ícono (SVG o PNG)
-              <input type="file" accept="image/svg+xml,image/png" />
+            <label class="upload">Subir ícono
+              <input type="file" accept="image/*" />
             </label>
             <p class="error upload-error" role="alert"></p>
           </fieldset>

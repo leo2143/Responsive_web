@@ -22,9 +22,9 @@ const ICONS = [
 ].map(([file, name]) => ({ src: `/imagenes/${file}`, name }));
 
 const ICON = { pixels: 96, maxChars: 60_000 };
-const BRAND_IMAGE = { pixels: 500, maxChars: 250_000 };
-const PHOTO = { pixels: 1600, maxChars: 900_000, type: "image/jpeg" };
-const FAVICON = { pixels: 64, maxChars: 60_000 };
+const BRAND_IMAGE = { pixels: 800, maxChars: 300_000 };
+const PHOTO = { pixels: 1920, maxChars: 1_200_000, opaque: true };
+const FAVICON_PIXELS = 64;
 
 const $ = (id) => document.getElementById(id);
 
@@ -317,19 +317,13 @@ function setUpIcons(fields, link, changed) {
     );
   };
 
-  upload.addEventListener("change", async () => {
-    const [file] = upload.files;
-    upload.value = "";
-    if (!file) return;
-    uploadError.textContent = "";
-    try {
-      link.img = await readImage(file, ICON);
+  upload.addEventListener("change", () =>
+    handleUpload(upload, ICON, uploadError, (src) => {
+      link.img = src;
       paint();
       changed();
-    } catch (err) {
-      uploadError.textContent = err.message;
-    }
-  });
+    }),
+  );
 
   paint();
 }
@@ -345,12 +339,16 @@ function toDataUrl(blob) {
   });
 }
 
-async function shrink(src, pixels, type) {
+async function loadImage(src) {
   const image = new Image();
   image.src = src;
   await image.decode().catch(() => {
-    throw new Error("No se pudo leer la imagen.");
+    throw new Error("No se pudo abrir la imagen. Probá con JPG, PNG, WebP o SVG.");
   });
+  return image;
+}
+
+function draw(image, pixels, type, quality) {
   // Un SVG sin medidas informa 0: se lo dibuja cuadrado
   const width = image.naturalWidth || pixels;
   const height = image.naturalHeight || pixels;
@@ -359,18 +357,49 @@ async function shrink(src, pixels, type) {
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL(type, 0.85);
+  return canvas.toDataURL(type, quality);
 }
 
-// Las imágenes viajan dentro del contenido: se achican antes de guardarlas
-async function readImage(file, { pixels, maxChars, type = file.type }) {
-  if (!["image/svg+xml", "image/png", "image/jpeg"].includes(file.type)) {
-    throw new Error("Usá un archivo SVG, PNG o JPG.");
-  }
+const drawFavicon = async (src) => draw(await loadImage(src), FAVICON_PIXELS, "image/png");
+
+// Las imágenes viajan dentro del contenido. Se acepta cualquier tamaño: primero
+// se baja la calidad y después las medidas, hasta que entra.
+async function readImage(file, { pixels, maxChars, opaque = false }) {
   const original = await toDataUrl(file);
-  const result = file.type === "image/svg+xml" ? original : await shrink(original, pixels, type);
-  if (result.length > maxChars) throw new Error("La imagen es muy pesada. Usá una más simple.");
-  return result;
+  const image = await loadImage(original);
+  const size = Math.max(image.naturalWidth, image.naturalHeight);
+  const isSvg = file.type === "image/svg+xml";
+  const keeps = isSvg || (["image/png", "image/jpeg", "image/webp"].includes(file.type) && size <= pixels);
+  if (keeps && original.length <= maxChars) return original;
+
+  // Safari no genera WebP y devuelve PNG, que no comprime fotos: ahí se usa JPG
+  const webp = draw(image, 1, "image/webp").startsWith("data:image/webp");
+  const type = webp ? "image/webp" : opaque || file.type === "image/jpeg" ? "image/jpeg" : "image/png";
+  for (let current = pixels; ; current = Math.round(current * 0.8)) {
+    for (const quality of type === "image/png" ? [1] : [0.88, 0.75, 0.6]) {
+      const result = draw(image, current, type, quality);
+      if (result.length <= maxChars) return result;
+    }
+  }
+}
+
+// Avisa mientras procesa: una foto grande puede tardar un momento
+async function handleUpload(input, limits, errorElement, onReady) {
+  const [file] = input.files;
+  input.value = "";
+  if (!file) return;
+  const label = input.closest(".upload");
+  errorElement.textContent = "";
+  label.classList.add("is-busy");
+  input.disabled = true;
+  try {
+    await onReady(await readImage(file, limits));
+  } catch (err) {
+    errorElement.textContent = err.message;
+  } finally {
+    label.classList.remove("is-busy");
+    input.disabled = false;
+  }
 }
 
 /* Marca */
@@ -498,17 +527,14 @@ for (const field of siteInputs("image")) {
     renderSite();
     updateBar();
   };
-  upload.addEventListener("change", async () => {
-    const [file] = upload.files;
-    upload.value = "";
-    if (!file) return;
-    try {
-      const src = await readImage(file, key === "backgroundImage" ? PHOTO : BRAND_IMAGE);
-      setImage(src, await shrink(src, FAVICON.pixels, "image/png"));
-    } catch (err) {
-      field.querySelector(".error").textContent = err.message;
-    }
-  });
+  upload.addEventListener("change", () =>
+    handleUpload(
+      upload,
+      key === "backgroundImage" ? PHOTO : BRAND_IMAGE,
+      field.querySelector(".error"),
+      async (src) => setImage(src, key === "logo" ? await drawFavicon(src) : null),
+    ),
+  );
   field.querySelector(".danger").addEventListener("click", () => {
     setImage(null, null);
     upload.focus();

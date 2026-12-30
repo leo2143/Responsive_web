@@ -489,6 +489,15 @@ legend {
   position: relative;
 }
 
+.upload.is-busy {
+  color: var(--muted-foreground);
+  cursor: progress;
+}
+
+.upload.is-busy::after {
+  content: "Optimizando…";
+}
+
 .fields-end {
   display: flex;
   flex-wrap: wrap;
