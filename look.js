@@ -5,14 +5,6 @@ export const LOOK = {
   logoShape: { circle: "Círculo", rounded: "Cuadrado redondeado", free: "Sin marco" },
   cardShape: { rounded: "Redondeadas", pill: "Píldora", square: "Rectas" },
   cardStyle: { filled: "Con borde", outline: "Solo borde", shadow: "Con sombra" },
-  font: {
-    original: "Shantell Sans (manuscrita)",
-    Poppins: "Poppins (geométrica)",
-    "Playfair Display": "Playfair Display (clásica)",
-    "Space Grotesk": "Space Grotesk (técnica)",
-    Fredoka: "Fredoka (redonda)",
-    "Bebas Neue": "Bebas Neue (cartel)",
-  },
 };
 
 export const BASE_LOOK = {

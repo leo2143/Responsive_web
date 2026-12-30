@@ -1,4 +1,5 @@
 import { contrast } from "/color.js";
+import { findFont, FONT_WEIGHTS } from "/fonts.js";
 import { LOOK, THEMES } from "/look.js";
 import { renderPage } from "/render-page.js";
 
@@ -369,6 +370,26 @@ async function readImage(file, { pixels, maxChars, type = file.type }) {
 
 /* Marca */
 
+$("fonts").append(...[...FONT_WEIGHTS.keys()].sort().map((name) => new Option(name)));
+
+const FONT_ERROR = "No encontramos esa fuente. Elegila de la lista o revisá el nombre.";
+const typedFont = () => ($("font").value.trim() ? findFont($("font").value) : "original");
+
+// La vista previa cambia apenas el nombre coincide; el error espera a salir del campo
+$("font").addEventListener("input", () => {
+  const font = typedFont();
+  if (!font) return;
+  site.look.font = font;
+  showFieldError($("font"), "");
+  updateBar();
+});
+
+$("font").addEventListener("change", () => {
+  const font = typedFont();
+  if (font) $("font").value = font === "original" ? "" : font;
+  else showFieldError($("font"), FONT_ERROR);
+});
+
 const siteInputs = (attribute) => document.querySelectorAll(`.site [data-${attribute}]`);
 
 for (const select of document.querySelectorAll("select[data-look]")) {
@@ -394,6 +415,8 @@ function renderSite() {
     field.querySelector(".error").textContent = "";
     if (src) field.querySelector("img").src = src;
   }
+  $("font").value = site.look.font === "original" ? "" : site.look.font;
+  showFieldError($("font"), "");
   checkContrast();
   $("look").querySelector('[data-image="backgroundImage"]').hidden = site.look.background !== "image";
 }
@@ -541,6 +564,7 @@ function findProblem() {
   if (site.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(site.email.trim())) {
     return showProblem("tab-brand", () => $("panel-brand").querySelector('[data-site="email"]'), "Revisá el email: tiene que ser como nombre@dominio.com.");
   }
+  if (!typedFont()) return showProblem("tab-look", () => $("font"), FONT_ERROR);
   for (const link of links) {
     const field = !link.text.trim() ? "text" : !URL.canParse(link.href) ? "href" : null;
     if (!field) continue;

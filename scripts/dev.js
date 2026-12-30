@@ -18,7 +18,7 @@ const TYPES = {
   ".webmanifest": "application/manifest+json",
 };
 // Lo único que se sirve como archivo
-const PUBLIC = /^\/((admin|imagenes|favicon|css files)\/[\w.-]+|color\.js|look\.js|render-page\.js)$/;
+const PUBLIC = /^\/((admin|imagenes|favicon|css files)\/[\w.-]+|color\.js|fonts\.js|look\.js|render-page\.js)$/;
 
 // npm run dev -- puente-papel   abre esa marca; sin nombre, una marca nueva
 const brand = process.argv[2];

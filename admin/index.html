@@ -103,7 +103,12 @@
           <button type="button" class="danger">Quitar</button>
           <p class="error" role="alert"></p>
         </div>
-        <label>Tipografía <select data-look="font"></select></label>
+        <label>Tipografía
+          <input id="font" list="fonts" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="La original del diseño" />
+          <span class="error" data-error></span>
+          <small>Escribí el nombre de cualquier fuente de <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a>. Vacío, usa la original.</small>
+        </label>
+        <datalist id="fonts"></datalist>
         <div class="pair">
           <label>Forma de las tarjetas <select data-look="cardShape"></select></label>
           <label>Estilo de las tarjetas <select data-look="cardStyle"></select></label>

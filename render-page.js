@@ -2,6 +2,7 @@
 // previa del admin, así las dos muestran siempre lo mismo.
 
 import { isLight, textOn } from "./color.js";
+import { FONT_WEIGHTS } from "./fonts.js";
 
 const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ESCAPES[char]);
@@ -30,11 +31,11 @@ function bodyClasses(site) {
     .join(" ");
 }
 
-function fontsUrl(font) {
-  const own = font === "original" ? "" : `&family=${font.replaceAll(" ", "+")}${font === "Bebas Neue" ? "" : ":wght@400..700"}`;
-  return `https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Shantell+Sans:wght@300..800${own}&display=swap`
-    .replace("Poppins:wght@400..700", "Poppins:wght@400;500;700") // no es variable
-    .replaceAll("&", "&amp;");
+// La fuente elegida va en un pedido aparte: si falla, no arrastra a las demás
+function renderFont(font) {
+  if (font === "original") return "";
+  const family = `${font.replaceAll(" ", "+")}:wght@${FONT_WEIGHTS.get(font)}`;
+  return `<link href="https://fonts.googleapis.com/css2?family=${family}&amp;display=swap" rel="stylesheet" />`;
 }
 
 function renderStyle({ colors, logo, backgroundImage, look }) {
@@ -121,9 +122,10 @@ export function renderPage({ site, links }) {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="${fontsUrl(site.look.font)}"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Shantell+Sans:wght@300..800&display=swap"
       rel="stylesheet"
     />
+    ${renderFont(site.look.font)}
     <link rel="stylesheet" href="/css files/styles.css" />
     <link rel="stylesheet" href="/css files/animaciones.css" />
     <link rel="stylesheet" href="/css files/pcRendering.css" media="screen and (min-width: 750px)" />

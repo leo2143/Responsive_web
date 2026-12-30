@@ -7,6 +7,7 @@ import { GET, PUT } from "../api/admin/content.js";
 import { POST } from "../api/admin/session.js";
 import { initialContent } from "../brands/index.js";
 import { puentePapel } from "../brands/puente-papel.js";
+import { findFont } from "../fonts.js";
 import { contrast, textOn } from "../color.js";
 import { THEMES } from "../look.js";
 import { renderPage } from "../render-page.js";
@@ -126,4 +127,13 @@ test("uploaded images are linked by version instead of inlined", () => {
   assert.equal(findImage({ ...site, logo }, "logo", "otra"), null);
   assert.equal(findImage({ ...site, logo }, "email", params.get("v")), null);
   assert.equal(page.site.nameImage, site.nameImage);
+});
+
+test("any Google font can be used, whatever the casing", () => {
+  const font = findFont("  playfair  DISPLAY ");
+  assert.equal(font, "Playfair Display");
+  const content = { site: { ...site, look: { ...site.look, font } }, links };
+  assert.equal(validateContent(content).site.look.font, font);
+  assert.match(renderPage(content), /family=Playfair\+Display:wght@400;500;700/);
+  assert.equal(findFont("Comic Sans"), null);
 });

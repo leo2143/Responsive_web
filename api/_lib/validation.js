@@ -1,3 +1,4 @@
+import { FONT_WEIGHTS } from "../../fonts.js";
 import { LOOK } from "../../look.js";
 
 const MAX_LINKS = 30;
@@ -50,7 +51,11 @@ function validateLook(input) {
       return [key, value];
     }),
   );
-  return { ...look, logoGlow: input.logoGlow !== false };
+  const { font } = input;
+  if (font !== "original" && !FONT_WEIGHTS.has(font)) {
+    throw new ValidationError("Esa tipografía no está en Google Fonts.");
+  }
+  return { ...look, font, logoGlow: input.logoGlow !== false };
 }
 
 function validateSite(input) {
