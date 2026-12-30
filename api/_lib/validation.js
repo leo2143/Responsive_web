@@ -1,4 +1,5 @@
 import { defaultContent } from "../../default-content.js";
+import { textOn } from "../../color.js";
 import { FONT_WEIGHTS } from "../../fonts.js";
 import { LOOK } from "../../look.js";
 
@@ -12,7 +13,7 @@ const MAX_PHOTO_CHARS = 1_200_000;
 const ID = /^[a-z0-9-]{1,60}$/;
 const COLOR = /^#[0-9a-f]{6}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const COLORS = ["backgroundTop", "backgroundBottom", "card", "accent", "text"];
+const COLORS = ["backgroundTop", "backgroundBottom", "card", "text", "border", "accent", "hoverText"];
 const IMAGE_PATH = /^\/imagenes\/[\w-]+\.svg$/;
 const IMAGE_DATA = /^data:image\/(svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
 const PROTOCOLS = new Set(["https:", "http:", "mailto:", "tel:"]);
@@ -132,5 +133,8 @@ export function upgradeContent({ site, links }) {
   const images = Object.fromEntries(
     ["logo", "nameImage", "favicon", "logoIcon", "backgroundImage"].map((key) => [key, isUploaded(site[key]) ? site[key] : null]),
   );
-  return { site: { ...base, ...site, ...images, look }, links };
+  // Antes el color destacado definía también el borde y el texto del hover
+  const { accent } = site.colors;
+  const colors = { border: accent, hoverText: textOn(accent), ...site.colors };
+  return { site: { ...base, ...site, ...images, colors, look }, links };
 }

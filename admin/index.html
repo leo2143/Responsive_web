@@ -98,13 +98,24 @@
         <div class="panel">
           <h2>Colores</h2>
           <div>
+            <h3>Página</h3>
             <div class="colors">
               <label><input type="color" data-color="backgroundTop" /> Fondo</label>
               <label id="second-background"><input type="color" data-color="backgroundBottom" /> Fondo, abajo</label>
-              <label><input type="color" data-color="card" /> Tarjetas</label>
-              <label><input type="color" data-color="text" /> Texto</label>
-              <label><input type="color" data-color="accent" /> Destacado</label>
             </div>
+            <h3>Enlaces</h3>
+            <div class="colors">
+              <label><input type="color" data-color="card" /> Fondo</label>
+              <label><input type="color" data-color="text" /> Texto</label>
+              <label><input type="color" data-color="border" /> Borde</label>
+            </div>
+            <small id="no-border" hidden>El estilo elegido no lleva borde. Para usarlo, elegí «Con borde» o «Solo borde» en Tarjetas y logo.</small>
+            <h3>Al pasar el mouse</h3>
+            <div class="colors">
+              <label><input type="color" data-color="accent" /> Fondo</label>
+              <label><input type="color" data-color="hoverText" /> Texto</label>
+            </div>
+            <small>Pasá el mouse por un enlace de la vista previa para verlo. En el celular no se nota.</small>
             <p id="contrast" class="warning" role="status"></p>
           </div>
         </div>

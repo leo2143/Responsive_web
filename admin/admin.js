@@ -469,15 +469,26 @@ function renderSite() {
   $("font").value = site.look.font;
   showFieldError($("font"), "");
   checkContrast();
+  showBorderControl();
   $("look").querySelector('[data-image="backgroundImage"]').hidden = site.look.background !== "image";
   $("second-background").hidden = site.look.background !== "gradient";
   showFavicon();
 }
 
 function checkContrast() {
-  const { text, card } = site.colors;
-  $("contrast").textContent =
-    contrast(text, card) < 4.5 ? "El texto se lee poco sobre las tarjetas. Probá con colores más distintos." : "";
+  const { text, card, accent, hoverText } = site.colors;
+  $("contrast").textContent = [
+    contrast(text, card) < 4.5 && "El texto se lee poco sobre los enlaces.",
+    contrast(hoverText, accent) < 4.5 && "Al pasar el mouse, el texto se lee poco.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function showBorderControl() {
+  const hasBorder = ["filled", "outline"].includes(site.look.cardStyle);
+  $("look").querySelector('[data-color="border"]').disabled = !hasBorder;
+  $("no-border").hidden = hasBorder;
 }
 
 $("editor").addEventListener("input", ({ target }) => {
@@ -488,7 +499,7 @@ $("editor").addEventListener("input", ({ target }) => {
   else return;
   if (field) showFieldError(target, "");
   if (color) checkContrast();
-  if (look === "background") renderSite();
+  if (look === "background" || look === "cardStyle") renderSite();
   updateBar();
 });
 
@@ -508,7 +519,7 @@ $("themes").append(
     button.style.color = contrast(colors.text, colors.backgroundTop) >= 4.5 ? colors.text : "#ffffff";
     button.style.fontFamily = `"${look.font}", sans-serif`;
     card.style.background = look.cardStyle === "outline" ? "none" : colors.card;
-    card.style.borderColor = colors.accent;
+    card.style.borderColor = colors.border;
     card.style.borderRadius = CARD_RADIUS[look.cardShape];
     button.append(name, card, card.cloneNode());
     button.addEventListener("click", () => {

@@ -26,7 +26,8 @@ function renderStyle(site) {
     "--card": colors.card,
     "--text": colors.text,
     "--accent": colors.accent,
-    "--on-accent": textOn(colors.accent),
+    "--border": colors.border,
+    "--hover-text": colors.hoverText,
     "--font": `"${look.font}"`,
     ...(hasPhoto(site) && { "--photo": `url("${backgroundImage}")` }),
   };

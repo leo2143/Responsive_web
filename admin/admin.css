@@ -610,6 +610,20 @@ legend {
   border: 1.5px solid;
 }
 
+.panel h3 {
+  margin: 16px 0 4px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.panel h3:first-child {
+  margin-top: 0;
+}
+
+.colors label:has(:disabled) {
+  opacity: 0.5;
+}
+
 .colors {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

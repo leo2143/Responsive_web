@@ -7,7 +7,7 @@ import { GET, PUT } from "../api/admin/content.js";
 import { POST } from "../api/admin/session.js";
 import { defaultContent } from "../default-content.js";
 import { findFont } from "../fonts.js";
-import { contrast, textOn } from "../color.js";
+import { contrast } from "../color.js";
 import { THEMES } from "../look.js";
 import { faviconUrl, renderPage } from "../render-page.js";
 
@@ -118,7 +118,7 @@ test("every theme is valid and readable", () => {
   for (const { name, colors, look } of THEMES) {
     validateContent({ site: { ...site, colors, look }, links });
     assert.ok(contrast(colors.text, colors.card) >= 4.5, name);
-    assert.ok(contrast(textOn(colors.accent), colors.accent) >= 4.5, name);
+    assert.ok(contrast(colors.hoverText, colors.accent) >= 4.5, name);
   }
 });
 
@@ -144,12 +144,14 @@ test("any Google font can be used, whatever the casing", () => {
 
 test("content saved by an older version is completed", () => {
   const { bio, ...old } = site;
+  const { border, hoverText, ...colors } = site.colors;
   const look = { background: "gradient", cardShape: "pill", logoGlow: true, font: "original" };
-  const upgraded = upgradeContent({ site: { ...old, logo: "/imagenes/logo.svg", look }, links });
+  const upgraded = upgradeContent({ site: { ...old, logo: "/imagenes/logo.svg", colors, look }, links });
   validateContent(upgraded);
   assert.equal(upgraded.site.look.cardShape, "pill");
   assert.equal(upgraded.site.look.font, site.look.font);
   assert.equal(upgraded.site.logo, null);
+  assert.equal(upgraded.site.colors.border, site.colors.accent);
 });
 
 test("the favicon falls back from the chosen one to the logo and the initial", () => {

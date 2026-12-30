@@ -1,3 +1,5 @@
+import { textOn } from "./color.js";
+
 // Opciones de apariencia: las usan el admin, la validación y la página pública.
 // Cada valor es una clase de styles/page.css (por ejemplo, card-shape-pill).
 export const LOOK = {
@@ -21,7 +23,8 @@ const BASE_LOOK = {
 
 const theme = (name, [backgroundTop, backgroundBottom, card, accent, text], look) => ({
   name,
-  colors: { backgroundTop, backgroundBottom, card, accent, text },
+  // El borde y el texto del hover arrancan a juego con el color destacado
+  colors: { backgroundTop, backgroundBottom, card, text, border: accent, accent, hoverText: textOn(accent) },
   look: { ...BASE_LOOK, ...look },
 });
 
