@@ -1,35 +1,51 @@
 import { renderPage } from "../render-page.js";
-import { withImageUrls } from "./_lib/images.js";
-import { readContent } from "./_lib/store.js";
+import { findPublished } from "./_lib/brands.js";
+import { brandTag, MISSING_TAG } from "./_lib/cache.js";
+import { requestHost } from "./_lib/http.js";
 
-const UNAVAILABLE = `<!DOCTYPE html>
+const notice = (title, text) => `<!DOCTYPE html>
 <html lang="es">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width" />
-  <title>Página no disponible</title>
-  <p style="font: 1.25rem system-ui; margin: 20vh auto; max-width: 30ch">
-    Esta página no está disponible en este momento. Probá de nuevo en unos minutos.
-  </p>
+  <meta name="robots" content="noindex" />
+  <title>${title}</title>
+  <p style="font: 1.25rem system-ui; margin: 20vh auto; padding: 0 20px; max-width: 34ch">${text}</p>
 </html>`;
 
-const html = (content, headers) =>
-  new Response(renderPage(content), { headers: { "Content-Type": "text/html; charset=utf-8", ...headers } });
+const html = (body, status, headers) =>
+  new Response(body, {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate", ...headers },
+  });
 
-export async function GET() {
+// "/" muestra la marca dueña del dominio; "/cafe", la marca con ese link
+function target(request) {
+  const url = new URL(request.url);
+  const [, first] = url.pathname.split("/");
+  const slug = url.searchParams.get("slug") ?? (first === "api" ? "" : decodeURIComponent(first));
+  return slug ? { slug } : { domain: requestHost(request) };
+}
+
+export async function GET(request) {
   try {
-    const { content } = await readContent();
-    return html(withImageUrls(content), {
-      "Cache-Control": "public, max-age=0, must-revalidate",
+    const brand = await findPublished(target(request));
+    if (!brand) {
+      return html(notice("Página no encontrada", "No hay ninguna página en esta dirección."), 404, {
+        "Vercel-CDN-Cache-Control": "public, max-age=60",
+        "Vercel-Cache-Tag": MISSING_TAG,
+      });
+    }
+    return html(renderPage(brand.content), 200, {
       // La CDN responde casi todo; al guardar en el admin se purga por tag
       "Vercel-CDN-Cache-Control": "public, max-age=300, stale-while-revalidate=86400",
-      "Vercel-Cache-Tag": "page",
+      "Vercel-Cache-Tag": brandTag(brand.id),
     });
   } catch (err) {
-    console.error("No se pudo leer el contenido", err);
-    // Es mejor avisar que mostrar la página de ejemplo
-    return new Response(UNAVAILABLE, {
-      status: 503,
-      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60" },
-    });
+    console.error("No se pudo mostrar la página", err);
+    return html(
+      notice("Página no disponible", "Esta página no está disponible en este momento. Probá de nuevo en unos minutos."),
+      503,
+      { "Cache-Control": "no-store", "Retry-After": "60" },
+    );
   }
 }

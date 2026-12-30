@@ -74,9 +74,9 @@ function renderHeader({ name, bio, logo, nameImage }) {
 }
 
 function renderIcon(src) {
-  return src.startsWith("data:")
-    ? `<img class="icon" src="${escape(src)}" alt="" />`
-    : `<span class="icon" style="--icon: url('${escape(src)}')"></span>`;
+  return src.startsWith("/imagenes/")
+    ? `<span class="icon" style="--icon: url('${escape(src)}')"></span>`
+    : `<img class="icon" src="${escape(src)}" alt="" />`;
 }
 
 function renderLink({ id, href, text, img }) {

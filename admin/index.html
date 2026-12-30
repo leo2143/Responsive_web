@@ -16,7 +16,7 @@
   <body>
     <main id="login" class="login" hidden>
       <form id="login-form">
-        <h1>Editar la página</h1>
+        <h1>Administrar páginas</h1>
         <input type="text" name="username" value="admin" autocomplete="username" hidden />
         <label for="password">Contraseña</label>
         <div class="password">
@@ -28,12 +28,43 @@
       </form>
     </main>
 
+    <main id="brands" class="brands" hidden>
+      <header>
+        <h1>Marcas</h1>
+        <button type="button" class="quiet logout">Salir</button>
+      </header>
+      <div id="import" class="panel" hidden>
+        <div>
+          <h2>Hay una página guardada de antes</h2>
+          <small>Es la que se editaba cuando había una sola marca. Se importa con su contenido y este mismo dominio.</small>
+        </div>
+        <button id="import-button" type="button" class="primary">Importar página</button>
+        <p id="import-error" class="error" role="alert"></p>
+      </div>
+      <ul id="brand-list"></ul>
+      <p id="brands-empty" class="empty" hidden>Todavía no hay marcas. Creá la primera.</p>
+      <form id="new-brand" class="panel">
+        <h2>Nueva marca</h2>
+        <div class="pair">
+          <label>Nombre <input name="name" maxlength="40" autocomplete="off" required /></label>
+          <label>Link <input name="slug" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="slug-help" />
+            <small id="slug-help">Lo que va después de la barra: solo minúsculas, números y guiones.</small>
+          </label>
+        </div>
+        <p id="new-brand-error" class="error" role="alert"></p>
+        <button class="primary">Crear marca</button>
+      </form>
+    </main>
+
     <main id="editor" class="editor" hidden>
       <header>
+        <a class="back" href="/admin" aria-label="Volver a las marcas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+        </a>
         <h1 id="brand-name">Tu página</h1>
         <button id="toggle-preview" type="button" class="secondary" aria-pressed="false">Vista previa</button>
-        <a class="secondary" href="/" target="_blank" rel="noopener">Ver el sitio</a>
-        <button id="logout" type="button" class="quiet">Salir</button>
+        <a id="view-site" class="secondary" href="/" target="_blank" rel="noopener">Ver el sitio</a>
+        <button type="button" class="quiet logout">Salir</button>
       </header>
       <div class="tabs" role="tablist" aria-label="Secciones">
         <button type="button" role="tab" id="tab-links" aria-controls="panel-links" aria-selected="true">Enlaces</button>
@@ -177,6 +208,32 @@
       <button id="discard" type="button" class="quiet">Descartar</button>
       <button id="save" type="button" class="primary">Guardar cambios</button>
     </div>
+
+    <template id="brand-template">
+      <li class="panel brand">
+        <div class="brand-row">
+          <div class="brand-info">
+            <h2></h2>
+            <p class="brand-url"></p>
+            <small class="brand-state"></small>
+          </div>
+          <a class="secondary brand-view" target="_blank" rel="noopener">Ver</a>
+          <a class="primary brand-edit">Editar</a>
+        </div>
+        <details>
+          <summary>Ajustes</summary>
+          <form>
+            <label>Link <input name="slug" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" required /></label>
+            <label>Dominios propios (opcional) <input name="domains" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="mimarca.com" />
+              <small>Separados por comas. También hay que agregarlos al proyecto en Vercel.</small>
+            </label>
+            <label class="check"><input type="checkbox" name="active" /> Página activa</label>
+            <p class="error" role="alert"></p>
+            <button class="primary">Guardar ajustes</button>
+          </form>
+        </details>
+      </li>
+    </template>
 
     <template id="link-template">
       <li class="link">

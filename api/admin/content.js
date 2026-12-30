@@ -1,47 +1,18 @@
-import { dangerouslyDeleteByTag } from "@vercel/functions";
-import { isAuthenticated } from "../_lib/auth.js";
-import { ConflictError } from "../_lib/errors.js";
-import { error, json, readJson } from "../_lib/http.js";
-import { validateContent, ValidationError } from "../_lib/validation.js";
-import { readContent, writeContent } from "../_lib/store.js";
+import { findBrand, saveContent } from "../_lib/brands.js";
+import { brandTag, MISSING_TAG, purge } from "../_lib/cache.js";
+import { adminHandler, error, json, missingBrand, readJson } from "../_lib/http.js";
 
-const STORAGE_ERROR = "No se pudo acceder al almacenamiento. Revisá que el Blob esté conectado en Vercel.";
+export const GET = adminHandler(async (_request, params) => {
+  const brand = await findBrand(params.get("slug"));
+  if (!brand) return missingBrand();
+  return json({ content: brand.content, version: brand.version, active: brand.active });
+});
 
-export async function GET(request) {
-  if (!isAuthenticated(request)) return error(401, "Iniciá sesión.");
-  try {
-    return json(await readContent());
-  } catch (err) {
-    console.error("No se pudo leer el contenido", err);
-    return error(503, STORAGE_ERROR);
-  }
-}
-
-export async function PUT(request) {
-  if (!isAuthenticated(request)) return error(401, "Tu sesión venció. Volvé a entrar.");
+export const PUT = adminHandler(async (request, params) => {
   const body = await readJson(request);
-  if (!body) return error(400, "Pedido inválido.");
-
-  let content, version;
-  try {
-    content = validateContent(body.content);
-    version = await writeContent(content, body.version ?? null);
-  } catch (err) {
-    if (err instanceof ValidationError) return error(422, err.message);
-    if (err instanceof ConflictError) {
-      return error(409, "El contenido cambió desde otra pestaña o dispositivo. Recargá para ver la última versión.");
-    }
-    console.error("No se pudo guardar el contenido", err);
-    return error(503, STORAGE_ERROR);
-  }
-
-  // Ya quedó guardado: si la purga falla, la caché vence sola en minutos
-  let published = true;
-  try {
-    await dangerouslyDeleteByTag("page");
-  } catch (err) {
-    published = false;
-    console.error("No se pudo purgar la caché", err);
-  }
-  return json({ content, version, published });
-}
+  if (!body || !Number.isInteger(body.version)) return error(400, "Pedido inválido.");
+  const brand = await findBrand(params.get("slug"));
+  if (!brand) return missingBrand();
+  const saved = await saveContent(brand, body.content, body.version);
+  return json({ ...saved, active: brand.active, published: await purge(brandTag(brand._id), MISSING_TAG) });
+});

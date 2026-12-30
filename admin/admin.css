@@ -223,6 +223,87 @@ h1 {
   padding-inline: 14px;
 }
 
+/* Marcas */
+.brands {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 16px 60px;
+}
+
+.brands header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-bottom: 16px;
+}
+
+#brand-list {
+  list-style: none;
+}
+
+.brand {
+  gap: 10px;
+}
+
+.brand-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-info {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.brand-url {
+  overflow-wrap: anywhere;
+}
+
+.brand summary {
+  width: fit-content;
+  padding: 10px 0;
+  color: var(--muted-foreground);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.brand form {
+  display: grid;
+  gap: 18px;
+  padding-top: 8px;
+}
+
+.panel > .primary,
+.brand form .primary {
+  justify-self: start;
+}
+
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -12px;
+  border-radius: var(--radius);
+}
+
+.back:hover {
+  background: var(--secondary);
+}
+
+.back svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Estructura */
 .editor {
   max-width: 640px;
@@ -786,10 +867,10 @@ legend {
   }
 
   .editor h1 {
-    flex-basis: 100%;
+    flex-basis: calc(100% - 60px);
   }
 
-  .editor header > :not(h1) {
+  .editor header > :not(h1, .back) {
     flex: 1;
     padding-inline: 8px;
   }

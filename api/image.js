@@ -1,17 +1,17 @@
 import { error } from "./_lib/http.js";
-import { findImage } from "./_lib/images.js";
-import { readContent } from "./_lib/store.js";
+import { readImage } from "./_lib/media.js";
 
+// /media/<marca>/<archivo> llega acá por un rewrite de vercel.json
 export async function GET(request) {
-  const params = new URL(request.url).searchParams;
+  const url = new URL(request.url);
+  const [, , brandId, name] = url.pathname.split("/");
   try {
-    const { content } = await readContent();
-    const image = findImage(content.site, params.get("name"), params.get("v"));
+    const image = await readImage(url.searchParams.get("brand") ?? brandId, url.searchParams.get("file") ?? name ?? "");
     if (!image) return error(404, "Imagen no encontrada.");
     return new Response(image.bytes, {
       headers: {
         "Content-Type": image.type,
-        // La versión va en la URL: cada imagen se puede guardar para siempre
+        // El nombre sale del contenido del archivo: se puede guardar para siempre
         "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
         // Un SVG abierto directamente no puede ejecutar scripts
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",

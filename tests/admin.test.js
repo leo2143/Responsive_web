@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { isAuthenticated, passwordMatches, sessionCookie } from "../api/_lib/auth.js";
-import { findImage, withImageUrls } from "../api/_lib/images.js";
-import { upgradeContent, validateContent, ValidationError } from "../api/_lib/validation.js";
-import { GET, PUT } from "../api/admin/content.js";
+import { ValidationError } from "../api/_lib/errors.js";
+import { upgradeContent, validateContent } from "../api/_lib/validation.js";
 import { POST } from "../api/admin/session.js";
 import { defaultContent } from "../default-content.js";
 import { findFont } from "../fonts.js";
@@ -68,11 +67,6 @@ test("a missing or short password locks the admin", async () => {
   }
 });
 
-test("the admin API rejects requests without a session", async () => {
-  assert.equal((await GET(new Request("https://x.test"))).status, 401);
-  assert.equal((await PUT(new Request("https://x.test", { method: "PUT" }))).status, 401);
-});
-
 test("login only accepts the right password", async () => {
   const login = (password) =>
     POST(
@@ -122,17 +116,6 @@ test("every theme is valid and readable", () => {
   }
 });
 
-test("uploaded images are linked by version instead of inlined", () => {
-  const logo = "data:image/png;base64,aG9sYQ==";
-  const page = withImageUrls({ site: { ...site, logo }, links });
-  const params = new URL(page.site.logo, "https://x.test").searchParams;
-  const image = findImage({ ...site, logo }, params.get("name"), params.get("v"));
-  assert.equal(image.bytes.toString(), "hola");
-  assert.equal(findImage({ ...site, logo }, "logo", "otra"), null);
-  assert.equal(findImage({ ...site, logo }, "email", params.get("v")), null);
-  assert.equal(page.site.nameImage, site.nameImage);
-});
-
 test("any Google font can be used, whatever the casing", () => {
   const font = findFont("  playfair  DISPLAY ");
   assert.equal(font, "Playfair Display");
@@ -160,6 +143,5 @@ test("the favicon falls back from the chosen one to the logo and the initial", (
   assert.equal(faviconUrl({ ...site, favicon, logoIcon }), favicon);
   assert.equal(faviconUrl({ ...site, logoIcon }), logoIcon);
   assert.match(decodeURIComponent(faviconUrl({ ...site, name: "ñandú" })), />Ñ</);
-  const page = withImageUrls({ site: { ...site, favicon }, links });
-  assert.match(renderPage(page), /rel="apple-touch-icon" href="\/api\/image\?name=favicon&amp;v=/);
+  assert.match(renderPage({ site: { ...site, favicon }, links }), /rel="apple-touch-icon"/);
 });

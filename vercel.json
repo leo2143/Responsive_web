@@ -1,7 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["gru1"],
-  "rewrites": [{ "source": "/", "destination": "/api/page" }],
+  "rewrites": [
+    { "source": "/", "destination": "/api/page" },
+    { "source": "/admin/marcas/:slug", "destination": "/admin/index.html" },
+    { "source": "/media/:brand/:file", "destination": "/api/image?brand=:brand&file=:file" },
+    { "source": "/:slug([a-z0-9-]+)", "destination": "/api/page?slug=:slug" }
+  ],
   "headers": [
     {
       "source": "/admin(.*)",

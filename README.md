@@ -1,32 +1,35 @@
 # Linktree base
 
-Página de enlaces para cualquier marca. Los enlaces, la marca y el diseño se editan en `/admin`, que no está enlazado desde el sitio.
+Páginas de enlaces para varias marcas, en una sola app. Cada una tiene su link (`/cafe`) o su dominio, y todo se edita en `/admin`, que no está enlazado desde ninguna página.
 
-Un solo repo y **un proyecto de Vercel por marca**: cada uno tiene su link, su contraseña y su contenido. Un cambio en el código llega a todas las marcas; un cambio en el admin, solo a la suya.
+## Cómo se guarda
 
-## Agregar una marca
+- **MongoDB**: `marcas` (link, dominios, contenido) y `versiones` (las últimas 10 de cada marca). Una base por entorno: `linktree_production`, `linktree_preview`.
+- **Vercel Blob**: las imágenes (`marcas/<id>/`) y una copia de lo publicado (`publicado-<entorno>/`), que mantiene las páginas online si falla la base.
 
-1. En Vercel, crear un proyecto nuevo importando este repo.
-2. **Storage**: crear un Blob store **privado** y conectarlo al proyecto. Uno por marca.
-3. **Settings → Environment Variables**: agregar `ADMIN_PASSWORD` (mínimo 12 caracteres, distinta en cada marca). Cambiarla cierra todas las sesiones.
-4. Volver a desplegar y cargar la marca desde `/admin`.
+## Configuración en Vercel
+
+1. **Storage**: un Blob store **privado** conectado al proyecto.
+2. **Environment Variables**:
+   - `MONGODB_URI`: la conexión a MongoDB.
+   - `ADMIN_PASSWORD`: mínimo 12 caracteres. Cambiarla cierra todas las sesiones.
+3. Volver a desplegar.
+
+Para que una marca use su propio dominio, agregarlo al proyecto en Vercel y en los ajustes de la marca.
 
 ## Desarrollo
 
 ```
 npm install
-npm run dev            # http://localhost:3000, admin en /admin
-npm run dev -- cafe    # otra marca, con su propio contenido
+npm run dev    # http://localhost:3000, admin en /admin
 npm test
 ```
 
-`npm run dev` se reinicia solo al cambiar el código. La contraseña local es `clave-local-123`. En local el contenido se guarda en `.local-content-<marca>.json` y `.local-history-<marca>/`; borrarlo vuelve al inicial. `render-page.js` genera la página pública, tanto en el servidor como en la vista previa del admin.
+La contraseña local es `clave-local-123`. `npm run dev` levanta su propio MongoDB (la primera vez lo descarga) y se reinicia solo al cambiar el código. Los datos quedan en `.local-db/` y `.local-files/`; borrarlos vuelve a empezar. Para usar otra base, definir `MONGODB_URI` en `.env.local`.
 
-## Contenido e historial
+## Dónde está cada cosa
 
-Todo lo de una marca es un JSON (`content-<entorno>.json`). Antes de cada guardado se archiva el anterior en `history-<entorno>/` y se conservan los últimos 10. `api/_lib/store.js` tiene esa lógica; `blob-store.js` y `file-store.js` leen y escriben los archivos en Vercel y en local.
-
-## Estilos
-
-- `styles/page.css`: página pública. Los colores y la fuente llegan como variables; cada opción de `look.js` es una clase.
-- `admin/theme.css`: colores del admin, en claro y oscuro.
+- `render-page.js`: genera la página pública, tanto en el servidor como en la vista previa.
+- `look.js`: opciones de apariencia y temas. Cada opción es una clase de `styles/page.css`.
+- `admin/`: el panel (`brands.js`) y el editor (`admin.js`). Sus colores están en `theme.css`.
+- `api/_lib/brands.js`: todo lo que se lee o cambia de una marca.

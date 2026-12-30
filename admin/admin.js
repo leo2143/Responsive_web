@@ -1,3 +1,5 @@
+import { api } from "/admin/api.js";
+import { showBrands } from "/admin/brands.js";
 import { contrast } from "/color.js";
 import { findFont, FONT_WEIGHTS } from "/fonts.js";
 import { LOOK, THEMES } from "/look.js";
@@ -29,6 +31,9 @@ const FAVICON_MAX_CHARS = 60_000;
 
 const $ = (id) => document.getElementById(id);
 
+// En /admin se ven todas las marcas; en /admin/marcas/<link>, el editor de una
+const slug = location.pathname.match(/^\/admin\/marcas\/([a-z0-9-]+)/)?.[1] ?? null;
+
 let site = null;
 let links = [];
 let version = null;
@@ -46,28 +51,11 @@ function setContent(content) {
   openId = null;
 }
 
-async function api(path, method = "GET", body) {
-  let response;
-  try {
-    response = await fetch(path, {
-      method,
-      headers: body ? { "Content-Type": "application/json" } : {},
-      body: body && JSON.stringify(body),
-    });
-  } catch {
-    throw new Error("No hay conexión. Probá de nuevo.");
-  }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw Object.assign(new Error(data.error ?? "Algo falló en el servidor."), { status: response.status });
-  }
-  return data;
-}
-
 /* Sesión */
 
 function showLogin(message = "") {
   $("editor").hidden = true;
+  $("brands").hidden = true;
   $("preview").hidden = true;
   $("bar").hidden = true;
   $("login").hidden = false;
@@ -85,11 +73,17 @@ function showEditor() {
 
 async function load() {
   try {
-    const data = await api("/api/admin/content");
+    if (!slug) {
+      await showBrands(showLogin);
+      $("login").hidden = true;
+      return;
+    }
+    const data = await api(`/api/admin/content?slug=${slug}`);
     setContent(data.content);
     version = data.version;
     showEditor();
   } catch (err) {
+    if (err.status === 404) return location.replace("/admin");
     showLogin(err.status === 401 ? "" : err.message);
   }
 }
@@ -112,16 +106,20 @@ $("login-form").addEventListener("submit", async (event) => {
   }
 });
 
-$("logout").addEventListener("click", async () => {
-  if (isDirty() && !confirm("Hay cambios sin guardar. ¿Salir igual?")) return;
-  try {
-    await api("/api/admin/session", "DELETE");
-  } catch (err) {
-    return showStatus(err.message, true);
-  }
-  saved = null;
-  showLogin();
-});
+for (const button of document.querySelectorAll(".logout")) {
+  button.addEventListener("click", async () => {
+    if (isDirty() && !confirm("Hay cambios sin guardar. ¿Salir igual?")) return;
+    try {
+      await api("/api/admin/session", "DELETE");
+      saved = null;
+      showLogin();
+    } catch (err) {
+      showStatus(err.message, true);
+    }
+  });
+}
+
+$("view-site").href = `/${slug}`;
 
 $("show-password").addEventListener("click", ({ currentTarget }) => {
   const show = $("password").type === "password";
@@ -173,7 +171,7 @@ function renderLink(link, index) {
     item.classList.toggle("is-hidden", !link.visible);
     const icon = item.querySelector(".card-icon");
     icon.src = link.img;
-    icon.classList.toggle("is-bundled", !link.img.startsWith("data:"));
+    icon.classList.toggle("is-bundled", link.img.startsWith("/imagenes/"));
     item.querySelector(".card-url").textContent = link.href.replace(/^https?:\/\/(www\.)?/, "") || "Sin URL";
     item.querySelector(".card-text").textContent = link.text || "Enlace nuevo";
   };
@@ -312,7 +310,7 @@ function setUpIcons(fields, link, changed) {
         });
         image.src = src;
         image.alt = name;
-        image.classList.toggle("is-bundled", !src.startsWith("data:"));
+        image.classList.toggle("is-bundled", src.startsWith("/imagenes/"));
         label.append(radio, image);
         return label;
       }),
@@ -344,7 +342,7 @@ const dateFormat = new Intl.DateTimeFormat("es-AR", {
 async function loadHistory() {
   if (!$("history").childElementCount) $("history-status").textContent = "Cargando…";
   try {
-    const { versions } = await api("/api/admin/history");
+    const { versions } = await api(`/api/admin/history?slug=${slug}`);
     $("history").replaceChildren(...versions.map(renderVersion));
     $("history-status").textContent = versions.length ? "" : "Todavía no hay versiones anteriores. Aparecen desde el segundo guardado.";
   } catch (err) {
@@ -354,7 +352,7 @@ async function loadHistory() {
   }
 }
 
-function renderVersion(savedAt) {
+function renderVersion({ version, savedAt }) {
   const item = document.createElement("li");
   const time = document.createElement("time");
   const button = document.createElement("button");
@@ -365,17 +363,17 @@ function renderVersion(savedAt) {
   button.className = "secondary";
   button.textContent = "Abrir";
   button.setAttribute("aria-label", `Abrir la versión del ${date}`);
-  button.addEventListener("click", () => openVersion(savedAt, item, button));
+  button.addEventListener("click", () => openVersion(version, item, button));
   item.append(time, button);
   return item;
 }
 
 // La carga como un cambio sin guardar: Descartar vuelve a lo publicado
-async function openVersion(savedAt, item, button) {
+async function openVersion(version, item, button) {
   if (isDirty() && !confirm("Hay cambios sin guardar. ¿Reemplazarlos por esta versión?")) return;
   button.disabled = true;
   try {
-    const { content } = await api(`/api/admin/history?version=${savedAt}`);
+    const { content } = await api(`/api/admin/history?slug=${slug}&version=${version}`);
     ({ site, links } = content);
     openId = null;
     render();
@@ -756,12 +754,13 @@ $("save").addEventListener("click", async () => {
   $("editor").inert = true;
   $("status").textContent = "Guardando…";
   try {
-    const data = await api("/api/admin/content", "PUT", { content: { site, links }, version });
+    const data = await api(`/api/admin/content?slug=${slug}`, "PUT", { content: { site, links }, version });
     setContent(data.content);
     version = data.version;
     render();
     renderSite();
     if (!$("panel-history").hidden) loadHistory();
+    if (!data.active) return showStatus("Cambios guardados. La página está en pausa: activala en Marcas para que se vea.");
     showStatus(data.published ? "Cambios guardados. Ya están en el sitio." : "Cambios guardados. Se van a ver en unos minutos.");
     statusTimer = setTimeout(updateBar, 5000);
   } catch (err) {
